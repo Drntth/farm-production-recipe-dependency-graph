@@ -4,6 +4,14 @@ One entry per version. The version is kept in `pyproject.toml`; the details of e
 
 ## [Unreleased]
 
+- Web: layout view of a farm profile (`/profiles/layout/?id=<id>`, linked from each farm profile on My farms): the combined plan computed in the browser (Pyodide) on the base map and the profile's unlocked plots, in the interactive farm view with blocks, main and side paths, the decoration band, design zones, block cards and the weighted flow distance; loading, error and empty states.
+- Web: the farm view shows each block's anchor on its card (level pages too) and, with a design layer, a legend of the path and decoration tiles.
+- Web: a farm profile made on the site starts with the design layer on (paths in the layout view); stored and imported profiles keep their design settings.
+- Core: `combine_farm_profile` in `src/api/browser.py` (the worker's layout entry: base map from the data bundle merged with the profile map, background ignored, no block images); `map_view` / `tile_rects` moved to `src/layout/map_view.py`.
+- `python -m src web-files` also writes the offline test result of the example farm profile (`--fixture-dir`, default `web/tests/fixtures/generated/`, git-ignored); the Pyodide smoke test compares the combined plan with native CPython too.
+- Fix (web): the profile check allowed at most 9 slots per location; `slots` is summed over the copies owned (as in the core), so a machine with several copies may have up to 9 × copies (example: 2 feed mills, 12 slots). The field is a whole number with a range when more than 10 values are possible.
+- Docs: `docs/modules.md` code block closes before "Entry points without file IO".
+
 ## [2.5.0] - 2026-11-26
 
 - Web: the farm profile form validates every value (whole numbers, ranges, steps, the level's copy and field limits): invalid values are marked, listed with links, not stored and block Calculate; an import with invalid values is refused with the list; a stored invalid profile loads with its fields marked. Dropdowns and button rows where the input rules name them; the limits come from `python -m src web-files` (`defaults.json` schema 2: `limits` per level, `animal_capacity`, `max_slots`).

@@ -23,18 +23,18 @@ One rule per profile field. Empty (`null`) always means "level default" or "the 
 | Whole number | many valid values in a range   | `<input type="number" inputmode="numeric">` with `min`, `max` and `step` |
 | Time         | the login window start and end | `<input type="time">` (unchanged)                                        |
 
-| Field               | Valid values                               | Control                   |
-| ------------------- | ------------------------------------------ | ------------------------- |
-| level               | 1 … the highest level in the data          | whole number              |
-| copies (`owned`)    | 0 … the level's copy limit                 | dropdown                  |
-| slots               | 1-9; lobster pool and duck salon 1-6       | dropdown                  |
-| mastery stars       | 0-3                                        | button row (★)            |
-| beehives            | 1-4                                        | button row                |
-| fishing spots       | 0-15                                       | whole number              |
-| logins per day      | 1-24                                       | whole number              |
-| barn, silo capacity | empty (no limit) or 50-1500 in steps of 25 | whole number, `step="25"` |
-| fields owned        | 0 … the level's field count                | whole number              |
-| animals             | 0 … `animal_capacity` × copies             | whole number              |
+| Field               | Valid values                                                               | Control                                                |
+| ------------------- | -------------------------------------------------------------------------- | ------------------------------------------------------ |
+| level               | 1 … the highest level in the data                                          | whole number                                           |
+| copies (`owned`)    | 0 … the level's copy limit                                                 | dropdown                                               |
+| slots               | 1 to 9 per copy (lobster pool, duck salon 6), summed over the copies owned | dropdown up to 10 values, else whole number with range |
+| mastery stars       | 0-3                                                                        | button row (★)                                         |
+| beehives            | 1-4                                                                        | button row                                             |
+| fishing spots       | 0-15                                                                       | whole number                                           |
+| logins per day      | 1-24                                                                       | whole number                                           |
+| barn, silo capacity | empty (no limit) or 50-1500 in steps of 25                                 | whole number, `step="25"`                              |
+| fields owned        | 0 … the level's field count                                                | whole number                                           |
+| animals             | 0 … `animal_capacity` × copies                                             | whole number                                           |
 
 Bounds come from the data (`level_limits.json`, `animal_capacity`) and the game facts ([production-buildings.md](game-facts/production-buildings.md), [storage.md](game-facts/storage.md), [fishing-lake.md](game-facts/fishing-lake.md), [animals.md](game-facts/animals.md)), never from a constant in the component. No test depends on the number of levels (the CI builds levels 1, 20 and 40).
 
@@ -173,7 +173,7 @@ Review checklist for a changed page:
 
 ## Settled points
 
-- Dropdown or not (2026-11-23): Baymard finds dropdowns a poor choice under 5 or over 10 options and bewildering over 20. So logins per day (24 values) and fishing spots (16) are whole numbers with a range, beehives (4) and mastery stars (4) a button row; copies and slots stay dropdowns (at most 10 values).
+- Dropdown or not (2026-11-23): Baymard finds dropdowns a poor choice under 5 or over 10 options and bewildering over 20. So logins per day (24 values) and fishing spots (16) are whole numbers with a range, beehives (4) and mastery stars (4) a button row; copies and slots stay dropdowns (at most 10 values); slots of several copies (`slots` is summed over them, up to 9 × copies) are a whole number with a range (2026-11-26).
 - Touch targets: the 44 px rule rests on WCAG 2.5.5; Material Design 3 (48 dp) and Apple HIG (44 pt) are often cited with the same size but were not read in the research. Not needed further: the rule is set.
 - Safari: whether a home-screen web app or a granted `persist()` lifts the 7-day deletion has no primary source. Not needed further: the export reminder treats every browser as if it may delete the data.
 - Fishing spot drawing: `fishing_spot.svg` (no location `id`; the profile field is `fishing_spots_unlocked`).

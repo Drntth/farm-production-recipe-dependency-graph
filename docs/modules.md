@@ -63,7 +63,7 @@ farm-production-recipe-dependency-graph/
 ├── output/                            # generated exports land here
 ├── src/
 │   ├── api/                           # Core API: the tools without file IO (dict in, dict out)
-│   │   ├── browser.py                 # plan_farm_profile, level_defaults: the Pyodide worker's entry
+│   │   ├── browser.py                 # plan_farm_profile, combine_farm_profile, level_defaults: the Pyodide worker's entry
 │   │   ├── core.py                    # layout_plan, production_plan, combined_plan, relocation_plan
 │   │   └── output.py                  # write_files: the CLI side
 │   ├── combiner/                      # Combiner (farm): the only place joining both planners
@@ -77,7 +77,7 @@ farm-production-recipe-dependency-graph/
 │   ├── recommend/                     # level recommendations for the web site (Core API per level)
 │   │   ├── build.py                   # level_recommendation, recommendations: files per level + index
 │   │   ├── cli.py                     # python -m src recommend
-│   │   └── web_files.py               # python -m src web-files: core.zip, bundle, defaults for the browser planner
+│   │   └── web_files.py               # python -m src web-files: core.zip, bundle, defaults, offline e2e fixture
 │   ├── __main__.py                    # python -m src <command>
 │   ├── cli.py                         # unified CLI: every command of COMMANDS, and all
 │   ├── config.py                      # player profile: model, loader, validation
@@ -109,6 +109,7 @@ farm-production-recipe-dependency-graph/
 │   │   ├── describe.py                # layout.md / layout.json
 │   │   ├── design.py                  # design layer: main / side paths, decoration band
 │   │   ├── farm_map.py                # farm map, base map, profile map: models, merge, loader
+│   │   ├── map_view.py                # map_view, tile_rects: the farm map as the site's farm view draws it
 │   │   ├── fields.py                  # dedicated fields per block (crop demand)
 │   │   ├── inventory.py               # copies per location (profile → level)
 │   │   ├── migrate_map.py             # one-file map → base map + profile map (python -m src migrate-map)
@@ -189,6 +190,7 @@ farm-production-recipe-dependency-graph/
 ├── requirements.txt
 ├── requirements-dev.txt               # pytest, ruff
 └── serve-web.sh                       # build the web site and serve it locally (--host: local network too; Ctrl+C stops)
+```
 
 ## Entry points without file IO
 
@@ -196,28 +198,29 @@ The CLIs read files and write `output/`; the functions below take objects and re
 
 The Core API (`src/api`) is one call per tool. Each takes the unfiltered data (a `DataSet` or a data bundle object) and the inputs as models or parsed JSON, and returns `{"result": …, "files": {"<path>": "<text>"}}`. `files` holds every output file with exactly the text the CLI writes. Each tool's `cli.py` loads the inputs, calls the API and writes `files` with `write_files(out, files)`.
 
-| Function                                                                                                          | CLI        | `result`                         |
-| ----------------------------------------------------------------------------------------------------------------- | ---------- | -------------------------------- |
-| `layout_plan(data, *, player=None, level=None, farm_map=None, design=None, templates=None, output_dir=None)`      | `layout`   | the `layout.json` payload        |
-| `production_plan(data, *, player=None, level=None, planner=None)`                                                 | `plan`     | the `schedule.json` payload      |
-| `combined_plan(data, *, player=None, level=None, farm_map=None, design=None, planner=None, templates=None, …)`    | `combine`  | the `combined.json` payload      |
-| `relocation_plan(data, *, layout, farm_map=None, layout_name="layout")`                                           | `relocate` | the `relocation.json` payload    |
+| Function                                                                                                       | CLI        | `result`                      |
+| -------------------------------------------------------------------------------------------------------------- | ---------- | ----------------------------- |
+| `layout_plan(data, *, player=None, level=None, farm_map=None, design=None, templates=None, output_dir=None)`   | `layout`   | the `layout.json` payload     |
+| `production_plan(data, *, player=None, level=None, planner=None)`                                              | `plan`     | the `schedule.json` payload   |
+| `combined_plan(data, *, player=None, level=None, farm_map=None, design=None, planner=None, templates=None, …)` | `combine`  | the `combined.json` payload   |
+| `relocation_plan(data, *, layout, farm_map=None, layout_name="layout")`                                        | `relocate` | the `relocation.json` payload |
 
-`level_recommendation(data, farm_map, level, *, game_version, core_version, data_max_level)` (`src/recommend/build.py`) calls `combined_plan` with the level-default profile and default settings; `recommendations(…, levels)` returns the files of every level and `index.json`.
+`level_recommendation(data, farm_map, level, *, game_version, core_version, data_max_level)` (`src/recommend/build.py`) calls `combined_plan` with the level-default profile and default settings; `recommendations(…, levels)` returns the files of every level, `index.json` and `map.json` (`map_view` of `src/layout/map_view.py`).
+
+The browser glue (`src/api/browser.py`) wraps the Core API for the Pyodide worker: `plan_farm_profile(bundle, profile)` and `combine_farm_profile(bundle, profile)` take a farm profile JSON object and return its plan, or its combined plan with the farm view of its map (`map_view` plus `design_zones`), and the logged warnings ([tools/browser-planner.md](tools/browser-planner.md)).
 
 `templates` maps a template name to a `DesignTemplate` or its JSON. `output_dir` only makes the SVG link to the map background relative to it. The building blocks below are the same as before v2.0:
 
-| Function                                                                                  | Module                       | Returns                                                         |
-| ----------------------------------------------------------------------------------------- | ---------------------------- | --------------------------------------------------------------- |
-| `load_data(data_dir, max_level=None, *, apply_data_overrides=True)`                       | `src/loaders/json_loader.py` | `DataSet` (reads `data/`)                                       |
-| `build_graph(dataset)`                                                                    | `src/graph/graph_builder.py` | `nx.DiGraph`                                                    |
-| `analysis_summary(G, *, top_n=8, max_hops=…)`                                             | `src/graph/analysis.py`      | the `analysis.json` payload                                     |
-| `plan_layout(dataset, *, level, player=None, farm_map=None, …, sizing=None, templates=None)` | `src/layout/planner.py`      | `Layout`; `layout_to_dict` / `layout_to_markdown` in `describe.py` |
-| `render_svg(layout, path=None, title=None, *, scale=1.0, offset=(0, 0))`                  | `src/layout/render_svg.py`   | SVG text (also written when `path` is given)                    |
-| `run_planner(player, dataset, *, login_window=None, storage_share=0.5, min_efficiency=0.8)` | `src/planner/run.py`         | `PlanRun`: profile, capacity, plans, chosen plan, schedule          |
-| `combine(full, player, farm_map=None, *, lookahead=5, …)`                                 | `src/combiner/combine.py`    | `CombinedPlan`; `combined_to_dict` / `combined_to_markdown` in `report.py` |
-| `plan_relocation(layout, farm_map, dataset)`                                              | `src/relocation/relocate.py` | `RelocationPlan` from a layout dict                             |
-| `run_wizard(dataset, ask, say)`                                                           | `src/planner/wizard.py`      | `PlayerConfig` (`ask` / `say` are injected)                     |
+| Function                                                                                     | Module                       | Returns                                                                    |
+| -------------------------------------------------------------------------------------------- | ---------------------------- | -------------------------------------------------------------------------- |
+| `load_data(data_dir, max_level=None, *, apply_data_overrides=True)`                          | `src/loaders/json_loader.py` | `DataSet` (reads `data/`)                                                  |
+| `build_graph(dataset)`                                                                       | `src/graph/graph_builder.py` | `nx.DiGraph`                                                               |
+| `analysis_summary(G, *, top_n=8, max_hops=…)`                                                | `src/graph/analysis.py`      | the `analysis.json` payload                                                |
+| `plan_layout(dataset, *, level, player=None, farm_map=None, …, sizing=None, templates=None)` | `src/layout/planner.py`      | `Layout`; `layout_to_dict` / `layout_to_markdown` in `describe.py`         |
+| `render_svg(layout, path=None, title=None, *, scale=1.0, offset=(0, 0))`                     | `src/layout/render_svg.py`   | SVG text (also written when `path` is given)                               |
+| `run_planner(player, dataset, *, login_window=None, storage_share=0.5, min_efficiency=0.8)`  | `src/planner/run.py`         | `PlanRun`: profile, capacity, plans, chosen plan, schedule                 |
+| `combine(full, player, farm_map=None, *, lookahead=5, …)`                                    | `src/combiner/combine.py`    | `CombinedPlan`; `combined_to_dict` / `combined_to_markdown` in `report.py` |
+| `plan_relocation(layout, farm_map, dataset)`                                                 | `src/relocation/relocate.py` | `RelocationPlan` from a layout dict                                        |
+| `run_wizard(dataset, ask, say)`                                                              | `src/planner/wizard.py`      | `PlayerConfig` (`ask` / `say` are injected)                                |
 
 Loaders for the other inputs: `load_player_config` (`src/config.py`), `load_design_settings` / `load_planner_settings` (`src/settings.py`), `load_farm_map` / `load_base_map` and `merge_maps` (`src/layout/farm_map.py`), `load_templates` (`src/layout/templates.py`), `load_farm_profile` (`src/farm_profile.py`), `dataset_from_bundle` (`src/loaders/json_loader.py`), `load_layout` (`src/relocation/relocate.py`).
-```

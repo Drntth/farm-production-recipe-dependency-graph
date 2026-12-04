@@ -26,14 +26,14 @@ ruff format --check src tests           # formatting (ruff format src tests fixe
 
 ## Tests
 
-| Kind               | Where / how                                                                                                                      |
-| ------------------ | -------------------------------------------------------------------------------------------------------------------------------- |
-| Unit tests         | `tests/test_<area>.py`, one file per module area                                                                                 |
-| Scraper            | trimmed wiki HTML and wikitext in `tests/fixtures/wiki/`; the wiki client is injectable, tests never call the network            |
-| Real data          | tests marked with `HAS_REAL_DATA` run only when `data/locations.json` exists                                                     |
-| Map editor JS core | `tests/test_farm_map_editor.py` runs the functions between `CORE-START` / `CORE-END` of the editor in node; skipped without node |
-| Architecture       | `tests/test_architecture.py` compares the package diagram in `architecture.md` with the real imports                             |
-| Generated examples | `tests/test_examples.py` fails when `config/examples/` is stale: regenerate with `python -m src examples`                        |
+| Kind               | Where / how                                                                                                                                              |
+| ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Unit tests         | `tests/test_<area>.py`, one file per module area                                                                                                         |
+| Scraper            | trimmed wiki HTML and wikitext in `tests/fixtures/wiki/`; the wiki client is injectable, tests never call the network                                    |
+| Real data          | tests marked with `HAS_REAL_DATA` run only when `data/locations.json` exists                                                                             |
+| Map editor JS core | `tests/test_farm_map_editor.py` runs the functions between `CORE-START` / `CORE-END` of the editor in node; skipped without node                         |
+| Architecture       | `tests/test_architecture.py` compares the package diagram in `architecture.md` with the real imports                                                     |
+| Generated examples | `tests/test_examples.py` fails when `config/examples/` is stale: regenerate with `python -m src examples`                                                |
 | Web icons          | `web/src/components/icon-data.ts` is generated and committed; `Icon.test.ts` fails when it is stale: in `web/` run `node scripts/generate-icon-data.mjs` |
 
 Rules:
@@ -61,7 +61,7 @@ The steps one by one are below. The npm versions are exact and at least two week
 
 ```bash
 python -m src recommend --levels 1,20,40   # or every level: python -m src recommend (about 3 minutes)
-python -m src web-files                    # core.zip, data bundle, level defaults → web/public/py/ ("My farms")
+python -m src web-files                    # core.zip, data bundle, level defaults → web/public/py/ ("My farms"); offline layout test result
 cd web
 npm ci
 npm run check                              # astro check: TypeScript and Svelte
@@ -73,7 +73,7 @@ npm run test:e2e                           # Playwright on the built site, mobil
 npm run test:perf                          # mobile timing, emulated phone (network; test-results/perf.json)
 npm run test:live                          # every Playwright test against GitHub Pages (network; after the deploy)
 npm run dev                                # local server with reload
-node scripts/pyodide-smoke.mjs             # the core in Pyodide vs. native CPython (network; after web-files)
+node scripts/pyodide-smoke.mjs             # plan and layout in Pyodide vs. native CPython (network; after web-files)
 ```
 
 The browser planner of the "My farms" page: [tools/browser-planner.md](tools/browser-planner.md).

@@ -122,7 +122,7 @@ Every command takes `--help`. The options only say what to run (level, file path
 | `farm-profile`                | `--player-config`, `--map`, `--design-config`, `--planner-config` (the same defaults as the tools), `--data-dir`, `--name`, `--output` (config/farm_profile.json), `--force`                                                            |
 | `recommend`                   | `--data-dir` (data), `--levels` (1-100; ranges and lists: `1-10,40`), `--output-dir` (output/recommendations)                                                                                                                           |
 | `bundle`                      | `--data-dir` (data), `--output` (output/data_bundle.json)                                                                                                                                                                               |
-| `web-files`                   | `--data-dir` (data), `--output-dir` (web/public/py)                                                                                                                                                                                     |
+| `web-files`                   | `--data-dir` (data), `--output-dir` (web/public/py), `--fixture-dir` (web/tests/fixtures/generated)                                                                                                                                     |
 | `all`                         | `--level`, `--player-config`, `--data-dir`, `--output-dir`, `--map`, `--design-config`, `--planner-config`, `--farm-profile`; each step gets the ones it accepts                                                                        |
 
 ## Quick list
