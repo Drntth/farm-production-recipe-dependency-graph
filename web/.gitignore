@@ -6,3 +6,6 @@ playwright-report/
 
 # Generated build-time files of the browser planner (python -m src web-files)
 public/py/
+
+# Generated test fixtures (python -m src web-files)
+tests/fixtures/generated/

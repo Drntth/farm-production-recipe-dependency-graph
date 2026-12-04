@@ -8,7 +8,7 @@
   // still show (only the controls are hidden). Tile (x, y) maps to the screen like
   // the game and `src/layout/render_svg.py`: x runs ↘, y runs ↙; a tile is 2 × 1 units.
   import { untrack } from "svelte";
-  import type { Block, FlowLink, LayoutBlock, MapView } from "../data";
+  import type { Block, FlowLink, LayoutBlock, LayoutDesign, MapView } from "../data";
 
   interface Labels {
     map: string;
@@ -29,6 +29,13 @@
     flowsIn: string;
     flowsOut: string;
     notPlacedDetail: string;
+    // profile layout only (optional: the level pages pass none of them)
+    mainPath?: string;
+    sidePath?: string;
+    decorationBand?: string;
+    designZone?: string;
+    weightedFlow?: string;
+    weightedFlowHint?: string;
   }
   interface Props {
     map: MapView;
@@ -40,8 +47,30 @@
     /** number format locale, e.g. "en-GB" */
     locale: string;
     labels: Labels;
+    /** the design layer (paths, decorations) of a profile layout; null or missing: none */
+    design?: LayoutDesign | null;
+    /** design zones of the profile map, as tile rects [x, y, w, h] */
+    designZones?: [number, number, number, number][];
+    /** sum of goods per hour × tiles apart; shown only when a number */
+    weightedFlowDistance?: number | null;
   }
-  let { map, layout, blocks, flows, locale, labels }: Props = $props();
+  let {
+    map,
+    layout,
+    blocks,
+    flows,
+    locale,
+    labels,
+    design = null,
+    designZones = [],
+    weightedFlowDistance = null,
+  }: Props = $props();
+
+  // colours of the design layer, as in render_svg.py
+  const PATH_COLOUR = "#C8A165";
+  const MAIN_PATH_COLOUR = "#A47C45";
+  const DECOR_COLOUR = "#4ADE80";
+  const DESIGN_ZONE_COLOUR = "#8B5CF6";
 
   // the block colours of render_svg.py (Okabe-Ito based), by block order
   const PALETTE = [
@@ -264,6 +293,9 @@
     const cy = f.y + f.height / 2;
     return { x: cx - cy, y: (cx + cy) / 2 };
   };
+  // main path tiles as "x,y" keys, and the anchor (main building) of each block
+  const mainKeys = $derived(new Set((design?.main_paths ?? []).map(([x, y]) => `${x},${y}`)));
+  const anchorOf = $derived(new Map(layout.flatMap((b) => (b.anchor ? [[b.id, b.anchor] as const] : []))));
 </script>
 
 <svelte:window onkeydown={escape} />
@@ -299,6 +331,37 @@
         {#each map.farm_outline as [x1, y1, x2, y2], i (i)}
           <line class="fv-outline" x1={x1 - y1} y1={(x1 + y1) / 2} x2={x2 - y2} y2={(x2 + y2) / 2} />
         {/each}
+        <!-- design layer: under the items and frames, above the usable area; no pointer events -->
+        {#each designZones as r, i (i)}
+          <polygon
+            class="fv-design"
+            data-tile="design-zone"
+            points={diamond(r)}
+            fill={DESIGN_ZONE_COLOUR}
+            fill-opacity="0.35"
+          />
+        {/each}
+        {#if design}
+          {#each design.decorations as [x, y], i (i)}
+            <polygon
+              class="fv-design"
+              data-tile="decoration"
+              points={diamond([x, y, 1, 1])}
+              fill={DECOR_COLOUR}
+              fill-opacity="0.45"
+            />
+          {/each}
+          {#each design.paths as [x, y], i (i)}
+            {@const main = mainKeys.has(`${x},${y}`)}
+            <polygon
+              class="fv-design"
+              data-tile={main ? "main-path" : "side-path"}
+              points={diamond([x, y, 1, 1])}
+              fill={main ? MAIN_PATH_COLOUR : PATH_COLOUR}
+              fill-opacity="0.85"
+            />
+          {/each}
+        {/if}
         {#each map.fixed as f (f.id)}
           <polygon class="fv-fixed" points={diamond(rectOf(f))}><title>{f.name}</title></polygon>
         {/each}
@@ -371,6 +434,32 @@
     {/if}
   </div>
   <p id="farm-view-hint" class="muted mt-2 text-sm">{labels.hint}</p>
+
+  {#if design}
+    <ul class="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm" aria-label={labels.map} data-testid="design-legend">
+      <li class="flex items-center gap-2">
+        <span class="fv-key" style:background={MAIN_PATH_COLOUR} aria-hidden="true"></span>{labels.mainPath ?? ""}
+      </li>
+      <li class="flex items-center gap-2">
+        <span class="fv-key" style:background={PATH_COLOUR} aria-hidden="true"></span>{labels.sidePath ?? ""}
+      </li>
+      <li class="flex items-center gap-2">
+        <span class="fv-key" style:background={DECOR_COLOUR} aria-hidden="true"></span>{labels.decorationBand ?? ""}
+      </li>
+      {#if designZones.length > 0}
+        <li class="flex items-center gap-2">
+          <span class="fv-key" style:background={DESIGN_ZONE_COLOUR} aria-hidden="true"></span>{labels.designZone ?? ""}
+        </li>
+      {/if}
+    </ul>
+  {/if}
+
+  {#if typeof weightedFlowDistance === "number"}
+    <p class="mt-2 text-sm" data-testid="weighted-flow-distance">
+      <span class="font-semibold">{labels.weightedFlow ?? ""}: {num(weightedFlowDistance)}</span>
+      <span class="muted"> · {labels.weightedFlowHint ?? ""}</span>
+    </p>
+  {/if}
 
   {#if detail}
     <section
@@ -463,6 +552,9 @@
           </h3>
           {#if !b.placed}<span class="badge badge-warn">{labels.notPlacedTag}</span>{/if}
         </div>
+        {#if anchorOf.has(b.id)}
+          <p class="muted text-sm" data-testid="block-anchor">{label(anchorOf.get(b.id) ?? "")}</p>
+        {/if}
         <ul class="item-list mt-2">
           {#each b.locations as l (l.id)}
             <li class="item">{l.name} <b>×{l.copies}</b></li>
@@ -598,6 +690,16 @@
     .fv-card {
       transition: none;
     }
+  }
+  .fv-design {
+    pointer-events: none;
+  }
+  .fv-key {
+    display: inline-block;
+    width: 0.75rem;
+    height: 0.75rem;
+    border-radius: 3px;
+    flex-shrink: 0;
   }
   .fv-label {
     font-weight: 700;

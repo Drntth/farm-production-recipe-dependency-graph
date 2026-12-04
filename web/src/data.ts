@@ -63,6 +63,8 @@ export interface LayoutItem {
 export interface LayoutBlock {
   id: string;
   name: string;
+  /** the block's main building (location id); missing in older files */
+  anchor?: string;
   frame: { x: number; y: number; width: number; height: number } | null;
   items: LayoutItem[];
 }
@@ -100,7 +102,7 @@ export interface Combined {
   blocks: Block[];
   flow_links: FlowLink[];
   weighted_flow_distance: number;
-  layout: { blocks: LayoutBlock[] };
+  layout: { blocks: LayoutBlock[]; design?: LayoutDesign | null };
   expansion: {
     lookahead_levels: number;
     upcoming: { location_id: string; kind: string; unlock_level: number; count: number }[];
@@ -150,6 +152,29 @@ export interface MapView {
   usable_bounds: [number, number, number, number] | null;
   farm_outline: [number, number, number, number][];
   fixed: { id: string; name: string; x: number; y: number; width: number; height: number }[];
+}
+
+/** Tiles are `[x, y]`. */
+export type TileXY = [number, number];
+
+/** The design layer of a layout (`layout.design`); null when it is off. */
+export interface LayoutDesign {
+  decor_band: number;
+  /** every path tile, the main path included */
+  paths: TileXY[];
+  main_paths: TileXY[];
+  decorations: TileXY[];
+  /** key buildings the paths reach */
+  connected: string[];
+  unreachable: string[];
+  /** key buildings reached at their connection point: id → tiles */
+  approached: Record<string, number>;
+  figures: Record<string, unknown>;
+}
+
+/** The farm view of a farm profile's map: `map.json` keys plus the design zones. */
+export interface ProfileMapView extends MapView {
+  design_zones: [number, number, number, number][];
 }
 
 // the schema versions this site reads (src/schema.py)

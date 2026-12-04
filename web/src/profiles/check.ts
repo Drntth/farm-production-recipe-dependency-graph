@@ -72,8 +72,12 @@ function between(min: number, max: number): Spec {
   return { min, max };
 }
 
-/** The rule of one field; undefined for a field the check does not know. */
-function specFor(path: string, bounds: Bounds, level: number): Spec | undefined {
+/**
+ * The rule of one field; undefined for a field the check does not know.
+ * *owned* is the location's copies owned (null: the copies unlocked at the level); `slots`
+ * is summed over the copies (docs/player-profile.md), so its maximum grows with them.
+ */
+function specFor(path: string, bounds: Bounds, level: number, owned?: number | null): Spec | undefined {
   const limit = bounds.limits[String(level)];
   if (path === "player.level") return between(1, maxLevel(bounds));
   if (path === "player.barn_capacity" || path === "player.silo_capacity") return { ...STORAGE };
@@ -90,8 +94,11 @@ function specFor(path: string, bounds: Bounds, level: number): Spec | undefined 
   switch (field) {
     case "owned":
       return copies === undefined ? { min: 0 } : { min: 0, max: copies, levelBound: true };
-    case "slots":
-      return between(1, location?.max_slots ?? SLOTS_FIXED[id] ?? SLOTS_DEFAULT);
+    case "slots": {
+      const perCopy = location?.max_slots ?? SLOTS_FIXED[id] ?? SLOTS_DEFAULT;
+      // as the core (src/config.py): owned, else the level's copies, else one building
+      return between(1, perCopy * Math.max(1, owned ?? copies ?? 1));
+    }
     case "mastery_stars":
       return between(...STARS);
     case "beehives":
@@ -107,8 +114,14 @@ function specFor(path: string, bounds: Bounds, level: number): Spec | undefined 
 }
 
 /** The error of one value at *path*, or null (also for null = the level default). */
-export function checkValue(path: string, value: unknown, bounds: Bounds, level: number): FieldError | null {
-  const spec = specFor(path, bounds, level);
+export function checkValue(
+  path: string,
+  value: unknown,
+  bounds: Bounds,
+  level: number,
+  owned?: number | null,
+): FieldError | null {
+  const spec = specFor(path, bounds, level, owned);
   if (!spec) return null;
   const fail = (rule: RuleKey, params: Record<string, number>): FieldError => ({ path, value, rule, params });
   // the level is never empty: null (the level default) does not exist for it
@@ -127,8 +140,8 @@ export function checkValue(path: string, value: unknown, bounds: Bounds, level: 
 }
 
 /** The min, max and step of a field at *level* (for the input attributes). */
-export function fieldRange(path: string, bounds: Bounds, level: number): FieldRange {
-  const spec = specFor(path, bounds, level) ?? { min: 0 };
+export function fieldRange(path: string, bounds: Bounds, level: number, owned?: number | null): FieldRange {
+  const spec = specFor(path, bounds, level, owned) ?? { min: 0 };
   const range: FieldRange = { min: spec.min };
   if (spec.max !== undefined) range.max = spec.max;
   if (spec.step !== undefined) range.step = spec.step;
@@ -139,8 +152,8 @@ export function fieldRange(path: string, bounds: Bounds, level: number): FieldRa
 export function checkProfile(profile: FarmProfile, bounds: Bounds): FieldError[] {
   const level = profile.player.level;
   const errors: FieldError[] = [];
-  const check = (path: string, value: unknown) => {
-    const error = checkValue(path, value, bounds, level);
+  const check = (path: string, value: unknown, owned?: number | null) => {
+    const error = checkValue(path, value, bounds, level, owned);
     if (error) errors.push(error);
   };
   check("player.level", level);
@@ -150,7 +163,8 @@ export function checkProfile(profile: FarmProfile, bounds: Bounds): FieldError[]
     if (typeof row !== "object" || row === null || Array.isArray(row)) {
       throw new Error(`The location "${id}" is not an object`);
     }
-    for (const [field, value] of Object.entries(row)) check(`locations.${id}.${field}`, value);
+    const owned = (row as { owned?: number | null }).owned;
+    for (const [field, value] of Object.entries(row)) check(`locations.${id}.${field}`, value, owned);
   }
   check("planner.production.login_window.logins", loginWindow(profile).logins);
   return errors;

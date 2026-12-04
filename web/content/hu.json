@@ -84,7 +84,13 @@
     "tabPlan": "Termelési terv",
     "planTitle": "{n}. szint: termelési terv",
     "planBrief": "A terv röviden",
-    "openPlan": "A termelési terv megnyitása"
+    "openPlan": "A termelési terv megnyitása",
+    "mainPath": "Főút",
+    "sidePath": "Mellékút",
+    "decorationBand": "Díszsáv",
+    "designZone": "Díszítési terület",
+    "weightedFlow": "Súlyozott áramlási távolság",
+    "weightedFlowHint": "blokkok közötti óránkénti áru × egymástól való távolság (csempe) összege; minél kisebb, annál jobb"
   },
   "profiles": {
     "title": "Saját farmok",
@@ -141,6 +147,8 @@
     "timing": "Tervező betöltve {load} mp alatt, terv {plan} mp alatt.",
     "planFor": "{name} terve",
     "stale": "A farmprofil változott a terv óta: számold újra.",
+    "layout": "Elrendezés",
+    "layoutOf": "Elrendezés: {name}",
     "warnings": "A tervező megjegyzései",
     "notes": {
       "storageNotSet": "{storage} nincs megadva: a terv nem számol a tárolóhellyel.",
@@ -316,5 +324,21 @@
     "codeLicence": "MIT License",
     "game": "Játék {v}",
     "planner": "Tervező {v}"
+  },
+  "farmLayout": {
+    "title": "Farm elrendezése",
+    "intro": "Ennek a farmnak az elrendezése a térképén: termelőblokkok, utak és díszítések. A termelési terv a Saját farmok oldalon van.",
+    "back": "Vissza a Saját farmokhoz",
+    "calculating": "Az elrendezés számolása…",
+    "noId": "Nincs farm kiválasztva. Nyiss meg egyet a Saját farmok oldalon.",
+    "unknownId": "Ez a farmprofil nincs ebben a böngészőben. Nyiss meg egyet a Saját farmok oldalon, vagy importáld a fájlját ott.",
+    "invalid": "Ennek a farmprofilnak hibás értékei vannak, ezért nem készül elrendezés. Javítsd őket a Saját farmok oldalon:",
+    "error": "Az elrendezést nem sikerült kiszámolni: {error}",
+    "mapAlt": "{name} elrendezése",
+    "summary": "Összefoglaló",
+    "blocks": "Blokkok",
+    "notPlaced": "Nem elhelyezett blokkok",
+    "logins": "Belépések naponta",
+    "notes": "Megjegyzések ({n})"
   }
 }

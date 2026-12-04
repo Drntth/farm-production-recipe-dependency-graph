@@ -1,5 +1,6 @@
-// Pyodide smoke test: plan a fixed farm profile in Pyodide (npm `pyodide`,
-// packages from the jsDelivr CDN) and compare it with native CPython.
+// Pyodide smoke test: plan a fixed farm profile and lay out the example farm
+// profile in Pyodide (npm `pyodide`, packages from the jsDelivr CDN) and
+// compare both results with native CPython.
 //
 //   python -m src web-files            # core.zip, data_bundle.json (once)
 //   node web/scripts/pyodide-smoke.mjs # from the repository root
@@ -34,9 +35,11 @@ if (native.status !== 0) {
   console.error("The native step failed (is the python environment active?)");
   process.exit(2);
 }
-lap("native plan", t);
+lap("native plan + combine", t);
 const profileText = readFileSync(join(workDir, "profile.json"), "utf8");
 const expected = readFileSync(join(workDir, "expected.json"), "utf8");
+const expectedCombine = readFileSync(join(workDir, "expected_combine.json"), "utf8");
+const exampleText = readFileSync(join(root, "web/tests/fixtures/example.farm-profile.json"), "utf8");
 
 // 2. Pyodide
 t = performance.now();
@@ -50,9 +53,10 @@ const zip = readFileSync(join(webFiles, "core.zip"));
 pyodide.unpackArchive(new Uint8Array(zip.buffer, zip.byteOffset, zip.byteLength), "zip"); // not a Buffer
 pyodide.globals.set("bundle_text", readFileSync(join(webFiles, "data_bundle.json"), "utf8"));
 pyodide.globals.set("profile_text", profileText);
+pyodide.globals.set("example_text", exampleText);
 pyodide.runPython(`
 import json
-from src.api.browser import plan_farm_profile
+from src.api.browser import combine_farm_profile, plan_farm_profile
 _bundle = json.loads(bundle_text)
 `);
 lap("core + bundle", t);
@@ -62,16 +66,24 @@ lap("plan (first run)", t);
 t = performance.now();
 pyodide.runPython("json.dumps(plan_farm_profile(_bundle, json.loads(profile_text)))");
 lap("plan (warm)", t);
+t = performance.now();
+const actualCombine = pyodide.runPython("json.dumps(combine_farm_profile(_bundle, json.loads(example_text)))");
+lap("combine (warm)", t);
 lap("total", t0);
 
 // 3. compare
-if (actual === expected) {
-  console.log(`IDENTICAL (${expected.length} characters)`);
-  process.exit(0);
+function same(name, got, want) {
+  if (got === want) {
+    console.log(`${name}: IDENTICAL (${want.length} characters)`);
+    return true;
+  }
+  let i = 0;
+  while (got[i] === want[i]) i++;
+  console.error(`${name}: DIFFERENT at character ${i}:`);
+  console.error(`  native:  ...${want.slice(Math.max(0, i - 60), i + 80)}`);
+  console.error(`  pyodide: ...${got.slice(Math.max(0, i - 60), i + 80)}`);
+  return false;
 }
-let i = 0;
-while (actual[i] === expected[i]) i++;
-console.error(`DIFFERENT at character ${i}:`);
-console.error(`  native:  ...${expected.slice(Math.max(0, i - 60), i + 80)}`);
-console.error(`  pyodide: ...${actual.slice(Math.max(0, i - 60), i + 80)}`);
-process.exit(1);
+const plansMatch = same("plan", actual, expected);
+const layoutsMatch = same("combine", actualCombine, expectedCombine);
+process.exit(plansMatch && layoutsMatch ? 0 : 1);

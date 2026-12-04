@@ -84,7 +84,13 @@
     "tabPlan": "Production plan",
     "planTitle": "Level {n}: production plan",
     "planBrief": "The plan in brief",
-    "openPlan": "Open the production plan"
+    "openPlan": "Open the production plan",
+    "mainPath": "Main path",
+    "sidePath": "Side path",
+    "decorationBand": "Decoration band",
+    "designZone": "Design zone",
+    "weightedFlow": "Weighted flow distance",
+    "weightedFlowHint": "sum of goods per hour × tiles apart between blocks; lower is better"
   },
   "profiles": {
     "title": "My farms",
@@ -141,6 +147,8 @@
     "timing": "Planner loaded in {load} s, plan in {plan} s.",
     "planFor": "Plan for {name}",
     "stale": "The farm profile changed since this plan: calculate again.",
+    "layout": "Layout",
+    "layoutOf": "Layout of {name}",
     "warnings": "Notes from the planner",
     "notes": {
       "storageNotSet": "{storage} is not set: the plan ignores storage.",
@@ -316,5 +324,21 @@
     "codeLicence": "MIT License",
     "game": "Game {v}",
     "planner": "Planner {v}"
+  },
+  "farmLayout": {
+    "title": "Farm layout",
+    "intro": "The layout of this farm on its map: production blocks, paths and decorations. The production plan is on My farms.",
+    "back": "Back to My farms",
+    "calculating": "Calculating the layout…",
+    "noId": "No farm profile is selected. Open one from My farms.",
+    "unknownId": "This farm profile is not in this browser. Open one from My farms, or import its file there.",
+    "invalid": "This farm profile has invalid values, so no layout is calculated. Fix them on My farms:",
+    "error": "The layout could not be calculated: {error}",
+    "mapAlt": "Layout of {name}",
+    "summary": "Summary",
+    "blocks": "Blocks",
+    "notPlaced": "Blocks not placed",
+    "logins": "Logins per day",
+    "notes": "Notes ({n})"
   }
 }

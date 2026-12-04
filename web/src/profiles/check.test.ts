@@ -14,7 +14,7 @@ const bounds: Bounds = {
   limits: {
     "1": { fields: 6, copies: { chicken_coop: 1, bakery: 0 } },
     "3": { fields: 9, copies: { chicken_coop: 3, bakery: 1 } },
-    "40": { fields: 63, copies: { chicken_coop: 3, bakery: 1 } },
+    "40": { fields: 63, copies: { chicken_coop: 3, bakery: 2 } },
   },
 };
 
@@ -62,6 +62,15 @@ describe("ranges", () => {
       rule: "range",
       params: { min: 1, max: 6 },
     });
+  });
+
+  it("slots are summed over the copies: the maximum per copy times the copies owned", () => {
+    // docs/player-profile.md: `slots` is the sum over all copies (core: copies x per copy)
+    expect(checkValue("locations.bakery.slots", 12, bounds, 3, 2)).toBeNull();
+    expect(checkValue("locations.bakery.slots", 19, bounds, 3, 2)).toMatchObject({ params: { min: 1, max: 18 } });
+    expect(fieldRange("locations.bakery.slots", bounds, 3, 2)).toEqual({ min: 1, max: 18 });
+    // owned not set: the copies unlocked at the level (bakery: 1 at level 3)
+    expect(fieldRange("locations.bakery.slots", bounds, 3)).toEqual({ min: 1, max: 9 });
   });
 
   it("mastery stars 0 to 3, beehives 1 to 4, fishing spots 0 to 15, logins 1 to 24", () => {
@@ -150,6 +159,15 @@ describe("checkProfile", () => {
     p = setLocationValue(p, "chicken_coop", "owned", 2);
     p = setPlayerValue(p, "barn_capacity", 500);
     expect(checkProfile(p, bounds)).toEqual([]);
+  });
+
+  it("checks the slots of a location against its own copies owned", () => {
+    let p = newFarmProfile("a", 40);
+    p = setLocationValue(p, "bakery", "owned", 2);
+    p = setLocationValue(p, "bakery", "slots", 12);
+    expect(checkProfile(p, bounds)).toEqual([]);
+    p = setLocationValue(p, "bakery", "owned", 1);
+    expect(checkProfile(p, bounds)).toMatchObject([{ path: "locations.bakery.slots", params: { max: 9 } }]);
   });
 
   it("a location row that is not an object gives a clear error, not a TypeError", () => {

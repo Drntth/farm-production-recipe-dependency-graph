@@ -1,0 +1,18 @@
+---
+// The layout view of one farm profile (/profiles/layout/?id=…): a client-only island
+// (ProfileLayout) that reads the id, plans the layout in the worker and shows it in the
+// farm view. Layout and production plan are separate pages (My farms holds the plan).
+import ProfileLayout from "../components/ProfileLayout.svelte";
+import Base from "../layouts/Base.astro";
+import { content, type Lang } from "../i18n";
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const t = content(lang).farmLayout;
+---
+
+<Base lang={lang} title={t.title}>
+  <ProfileLayout client:only="svelte" lang={lang} />
+</Base>

@@ -4,6 +4,7 @@
 // and no motion under prefers-reduced-motion. Exceptions are listed in EXCEPTIONS with a reason.
 import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page, test } from "@playwright/test";
+import { EXAMPLE_ID, EXAMPLE_PROFILE, injectFixture, seedProfile } from "./layout-fixture";
 
 const TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 
@@ -76,9 +77,14 @@ for (const lang of ["en", "hu"] as const) {
         test.setTimeout(180_000);
         // one report for all pages: a failing page does not hide the others
         const failures: Record<string, string[]> = {};
-        for (const p of await pagesOf(page, lang)) {
+        // the layout view with its map: the example profile and the generated fixture (offline)
+        await injectFixture(page);
+        await seedProfile(page, EXAMPLE_PROFILE);
+        const layout = { name: "farm layout", path: `${lang === "hu" ? "hu/" : ""}profiles/layout/?id=${EXAMPLE_ID}` };
+        for (const p of [...(await pagesOf(page, lang)), layout]) {
           await page.goto(p.path);
           await expect(page.locator("main")).toBeVisible();
+          if (p.name === "farm layout") await expect(page.getByTestId("farm-view")).toBeVisible();
           const results = await new AxeBuilder({ page })
             .withTags(TAGS)
             .disableRules(exceptionsFor(lang, p.name))

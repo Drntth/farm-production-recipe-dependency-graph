@@ -2,7 +2,7 @@
 // Module Web Worker: Pyodide with the Python core (`public/py/core.zip`,
 // built by `python -m src web-files`). Message types: ./messages.ts.
 import type { PyodideInterface } from "pyodide";
-import type { PlanResult, Progress, WorkerRequest, WorkerResponse } from "./messages";
+import type { CombineResult, PlanResult, Progress, WorkerRequest, WorkerResponse } from "./messages";
 
 const PYODIDE_VERSION = "314.0.8";
 const CDN = `https://cdn.jsdelivr.net/pyodide/v${PYODIDE_VERSION}/full/`;
@@ -35,13 +35,16 @@ async function start(): Promise<PyodideInterface> {
   pyodide.globals.set("bundle_text", bundle);
   pyodide.runPython(`
 import json
-from src.api.browser import plan_farm_profile
+from src.api.browser import combine_farm_profile, plan_farm_profile
 
 _bundle = json.loads(bundle_text)
 del bundle_text
 
 def plan_json(profile_text):
     return json.dumps(plan_farm_profile(_bundle, json.loads(profile_text)))
+
+def combine_json(profile_text):
+    return json.dumps(combine_farm_profile(_bundle, json.loads(profile_text)))
 `);
   progress("core", 1);
   return pyodide;
@@ -50,18 +53,18 @@ def plan_json(profile_text):
 // created on the first request, shared by all of them
 let pyodideReady: Promise<PyodideInterface> | null = null;
 
-function plan(pyodide: PyodideInterface, profile: unknown): PlanResult {
-  const planJson = pyodide.globals.get("plan_json");
+function call<T>(pyodide: PyodideInterface, name: "plan_json" | "combine_json", profile: unknown): T {
+  const fn = pyodide.globals.get(name);
   try {
-    return JSON.parse(planJson(JSON.stringify(profile)));
+    return JSON.parse(fn(JSON.stringify(profile)));
   } finally {
-    planJson.destroy();
+    fn.destroy();
   }
 }
 
 self.onmessage = async (event: MessageEvent<WorkerRequest>) => {
   const request = event.data;
-  const id = request.type === "plan" ? request.id : null;
+  const id = request.type === "init" ? null : request.id;
   let pyodide: PyodideInterface;
   try {
     if (!pyodideReady) {
@@ -77,9 +80,17 @@ self.onmessage = async (event: MessageEvent<WorkerRequest>) => {
     post({ type: "error", id, message: String(error) });
     return;
   }
-  if (request.type !== "plan") return;
+  if (request.type === "init") return;
   try {
-    post({ type: "result", id: request.id, ...plan(pyodide, request.profile) });
+    if (request.type === "plan") {
+      post({ type: "result", id: request.id, ...call<PlanResult>(pyodide, "plan_json", request.profile) });
+    } else {
+      post({
+        type: "combined",
+        id: request.id,
+        ...call<CombineResult>(pyodide, "combine_json", request.profile),
+      });
+    }
   } catch (error) {
     // a planner error (invalid profile, no solution): Pyodide stays loaded
     post({ type: "error", id, message: String(error) });

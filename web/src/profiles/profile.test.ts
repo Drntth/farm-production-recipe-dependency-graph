@@ -21,10 +21,28 @@ describe("newFarmProfile", () => {
       name: "Main farm",
       player: { schema_version: SCHEMA_VERSIONS.player, level: 12 },
       profile_map: { schema_version: SCHEMA_VERSIONS.profile_map },
-      design: { schema_version: SCHEMA_VERSIONS.design },
+      design: { schema_version: SCHEMA_VERSIONS.design, design_layer: true },
       planner: { schema_version: SCHEMA_VERSIONS.planner },
       templates: {},
     });
+  });
+
+  it("turns the design layer on, as the web form does (D2)", () => {
+    expect(newFarmProfile("Main farm", 12).design).toEqual({
+      schema_version: SCHEMA_VERSIONS.design,
+      design_layer: true,
+    });
+  });
+});
+
+describe("stored profiles without a design layer setting", () => {
+  it("are kept unchanged by migrate", () => {
+    const stored = {
+      schema_version: SCHEMA_VERSIONS.farm_profile,
+      player: { schema_version: SCHEMA_VERSIONS.player, level: 12 },
+      design: { schema_version: SCHEMA_VERSIONS.design },
+    };
+    expect(migrate(structuredClone(stored)).design).toEqual({ schema_version: SCHEMA_VERSIONS.design });
   });
 });
 

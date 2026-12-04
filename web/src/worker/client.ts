@@ -1,10 +1,11 @@
 // Page side of the planner worker: created on the first call.
-import type { PlanResult, Progress, WorkerRequest, WorkerResponse } from "./messages";
+import type { CombineResult, PlanResult, Progress, WorkerRequest, WorkerResponse } from "./messages";
 
-export type { PlanResult, Progress, WorkerRequest, WorkerResponse } from "./messages";
+export type { CombineResult, PlanResult, Progress, WorkerRequest, WorkerResponse } from "./messages";
 
 interface Pending {
-  resolve: (value: PlanResult) => void;
+  // a `plan` request gets a PlanResult, a `combine` request a CombineResult
+  resolve: (value: never) => void;
   reject: (reason: Error) => void;
 }
 
@@ -29,9 +30,10 @@ function handle(message: WorkerResponse): void {
       readyWaiters.forEach((w) => w.resolve());
       readyWaiters = [];
       break;
-    case "result": {
+    case "result":
+    case "combined": {
       const { id, type: _type, ...result } = message;
-      pending.get(id)?.resolve(result);
+      (pending.get(id)?.resolve as ((value: typeof result) => void) | undefined)?.(result);
       pending.delete(id);
       break;
     }
@@ -82,11 +84,28 @@ export function warmUp(): Promise<void> {
   return waiting;
 }
 
+function request<T>(type: "plan" | "combine", profile: unknown): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const id = nextId++;
+    pending.set(id, { resolve: resolve as (value: never) => void, reject });
+    getWorker().postMessage({ type, id, profile } satisfies WorkerRequest);
+  });
+}
+
 /** Production plan of a farm profile JSON object; rejects with the Python error. */
 export function planFarmProfile(profile: unknown): Promise<PlanResult> {
-  return new Promise((resolve, reject) => {
-    const id = nextId++;
-    pending.set(id, { resolve, reject });
-    getWorker().postMessage({ type: "plan", id, profile } satisfies WorkerRequest);
-  });
+  return request<PlanResult>("plan", profile);
+}
+
+declare global {
+  // set only by the offline Playwright tests (`addInitScript`): the result of
+  // the example profile, so the layout view is tested without Pyodide
+  var __combineFixture: CombineResult | undefined;
+}
+
+/** Layout and combined plan of a farm profile JSON object; rejects with the Python error. */
+export function combineFarmProfile(profile: unknown): Promise<CombineResult> {
+  const fixture = globalThis.__combineFixture;
+  if (fixture) return Promise.resolve(structuredClone(fixture));
+  return request<CombineResult>("combine", profile);
 }

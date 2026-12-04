@@ -6,7 +6,7 @@
   // the profile check (src/profiles/check.ts): an invalid one is not stored.
   import { onMount } from "svelte";
   import type { Combined } from "../data";
-  import { content, fill, number, type Lang } from "../i18n";
+  import { content, fill, localePath, number, type Lang } from "../i18n";
   import { url } from "../paths";
   import PlanView from "./PlanView.svelte";
   import Icon from "./Icon.svelte";
@@ -70,6 +70,8 @@
 
   const GROUPS = ["production", "animal", "tree", "bush", "other"] as const;
   const FIELDS = ["owned", "slots", "mastery_stars", "animals", "beehives"] as const;
+  /** Slots up to this many values are a dropdown, more (several copies) a whole number (ui-design.md). */
+  const SLOT_CHOICES = 10;
   type Field = (typeof FIELDS)[number];
   /** The keyword of a field or action; the texts are in profiles.concepts. */
   type Concept =
@@ -189,7 +191,7 @@
     if (!defaults || !profile) return out;
     for (const error of checkProfile(profile, defaults)) out[error.path] = error;
     for (const [path, draft] of Object.entries(drafts)) {
-      const error = checkValue(path, draft.value, defaults, profile.player.level);
+      const error = checkValue(path, draft.value, defaults, profile.player.level, ownedOf(path));
       if (error) out[path] = error;
     }
     return out;
@@ -317,7 +319,7 @@
   function commit(path: string, input: HTMLInputElement | HTMLSelectElement, apply: (value: number | null) => unknown) {
     if (!defaults || !profile) return;
     const value = valueOf(input);
-    if (checkValue(path, value, defaults, profile.player.level)) {
+    if (checkValue(path, value, defaults, profile.player.level, ownedOf(path))) {
       drafts = { ...drafts, [path]: { text: input.value, value } };
       return;
     }
@@ -329,7 +331,9 @@
     if (!profile || !defaults || value === null || value === profile.player.level) return;
     const data = defaults;
     // typed values that are still invalid at the new level stay in their fields
-    drafts = Object.fromEntries(Object.entries(drafts).filter(([p, d]) => checkValue(p, d.value, data, value)));
+    drafts = Object.fromEntries(
+      Object.entries(drafts).filter(([p, d]) => checkValue(p, d.value, data, value, ownedOf(p))),
+    );
     void save(setLevel(profile, value, Object.keys(data.levels[String(value)].locations)));
   }
 
@@ -367,7 +371,14 @@
   }
 
   function rangeOf(path: string): FieldRange {
-    return defaults && profile ? fieldRange(path, defaults, profile.player.level) : { min: 0 };
+    return defaults && profile ? fieldRange(path, defaults, profile.player.level, ownedOf(path)) : { min: 0 };
+  }
+
+  /** The copies owned of the location of *path* (slots are summed over them); null: not set. */
+  function ownedOf(path: string): number | null {
+    const id = /^locations\.([a-z0-9_]+)\./.exec(path)?.[1];
+    const owned = id ? profile?.player.locations?.[id]?.owned : undefined;
+    return typeof owned === "number" ? owned : null;
   }
 
   /** The integers from..to; a stored value outside them stays selectable, so it stays visible. */
@@ -481,7 +492,7 @@
       </div>
       {@render fieldMessage(path)}
     </fieldset>
-  {:else if f === "slots" || (f === "owned" && copies !== undefined)}
+  {:else if (f === "slots" && (r.max ?? 1) <= SLOT_CHOICES) || (f === "owned" && copies !== undefined)}
     {@const from = f === "slots" ? 1 : 0}
     {@const to = f === "slots" ? (r.max ?? from) : (copies ?? 0)}
     <div class="min-w-0">
@@ -549,6 +560,18 @@
         </button>
       {/each}
     </div>
+    <!-- the layout view of each farm: its own page (D3), never on the plan -->
+    <ul class="mt-3 flex flex-wrap gap-2" data-testid="layout-links">
+      {#each records as r (r.id)}
+        <li>
+          <a
+            class="btn btn-ghost"
+            href={localePath(lang, `profiles/layout/?id=${encodeURIComponent(r.id)}`)}
+            aria-label={fill(c.profiles.layoutOf, { name: r.profile.name ?? "?" })}>{t.layout}</a
+          >
+        </li>
+      {/each}
+    </ul>
   {/if}
 
   <form class="mt-5 flex flex-wrap items-end gap-3" onsubmit={create} data-testid="new-profile">

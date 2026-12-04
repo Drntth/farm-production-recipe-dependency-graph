@@ -25,7 +25,8 @@ export function newFarmProfile(name: string, level: number): FarmProfile {
     name,
     player: { schema_version: SCHEMA_VERSIONS.player, level },
     profile_map: { schema_version: SCHEMA_VERSIONS.profile_map },
-    design: { schema_version: SCHEMA_VERSIONS.design },
+    // D2 (v2.6): a profile made in the form gets the design layer (paths, decoration band)
+    design: { schema_version: SCHEMA_VERSIONS.design, design_layer: true },
     planner: { schema_version: SCHEMA_VERSIONS.planner },
     templates: {},
   };
