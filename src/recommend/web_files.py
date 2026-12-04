@@ -18,6 +18,11 @@ following the imports), ``data_bundle.json`` (``python -m src bundle``) and
 ``limits`` are the bounds of the farm profile form per level: the fields
 granted and the copies unlocked (``level_limits.json``).
 
+Into ``--fixture-dir`` (default ``web/tests/fixtures/generated/``) it writes
+``example.combine.json``: ``combine_farm_profile`` of the committed example
+farm profile (``web/tests/fixtures/example.farm-profile.json``), the result
+the offline Playwright tests show instead of running Pyodide.
+
 The files are generated and git-ignored.
 """
 
@@ -30,7 +35,7 @@ import logging
 import zipfile
 from pathlib import Path
 
-from src.api.browser import level_defaults
+from src.api.browser import combine_farm_profile, level_defaults
 from src.config import MAX_SLOTS_PER_COPY
 from src.loaders.bundle import build_bundle
 from src.loaders.json_loader import data_directory, dataset_from_bundle
@@ -40,6 +45,10 @@ logger = logging.getLogger("src.recommend")
 SRC = Path(__file__).resolve().parents[1]
 ENTRY = "src.api.browser"
 DEFAULT_OUTPUT = Path("web") / "public" / "py"
+EXAMPLE_PROFILE = (
+    SRC.parent / "web" / "tests" / "fixtures" / "example.farm-profile.json"
+)
+DEFAULT_FIXTURES = Path("web") / "tests" / "fixtures" / "generated"
 _FIXED_TIME = (2020, 1, 1, 0, 0, 0)  # the zip does not change between runs
 
 
@@ -146,6 +155,7 @@ def main(argv: list[str] | None = None) -> int:
     )
     parser.add_argument("--data-dir", type=data_directory, default=Path("data"))
     parser.add_argument("--output-dir", type=Path, default=DEFAULT_OUTPUT)
+    parser.add_argument("--fixture-dir", type=Path, default=DEFAULT_FIXTURES)
     args = parser.parse_args(argv)
     data_log = logging.getLogger("src.loaders")  # one info line per level
     data_log.setLevel(logging.WARNING)
@@ -155,6 +165,8 @@ def main(argv: list[str] | None = None) -> int:
         if not isinstance(max_level, int):
             raise ValueError("meta.json has no max_level")  # noqa: TRY004
         defaults = build_defaults(bundle, range(1, max_level + 1))
+        example = json.loads(EXAMPLE_PROFILE.read_text(encoding="utf-8"))
+        combined = combine_farm_profile(bundle, example)
     except (FileNotFoundError, ValueError) as exc:
         logger.error("Cannot build the web files: %s", exc)
         return 1
@@ -163,6 +175,10 @@ def main(argv: list[str] | None = None) -> int:
     modules = write_core_zip(out / "core.zip")
     (out / "data_bundle.json").write_text(_dump(bundle), encoding="utf-8")
     (out / "defaults.json").write_text(_dump(defaults), encoding="utf-8")
+    args.fixture_dir.mkdir(parents=True, exist_ok=True)
+    (args.fixture_dir / "example.combine.json").write_text(
+        _dump(combined), encoding="utf-8"
+    )
     logger.info(
         "Wrote %d modules, bundle and defaults (levels 1-%d) → %s",
         len(modules),

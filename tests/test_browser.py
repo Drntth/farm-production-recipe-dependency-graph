@@ -12,9 +12,11 @@ from pathlib import Path
 import pytest
 
 from src.api import production_plan
-from src.api.browser import level_defaults, plan_farm_profile
+from src.api.browser import combine_farm_profile, level_defaults, plan_farm_profile
+from src.combiner import cli as combine_cli
 from src.config import PlayerConfig
 from src.farm_profile import FarmProfile, farm_profile_json
+from src.layout.farm_map import BaseMap, ProfileMap, cells_to_tiles, merge_maps
 from src.loaders.bundle import build_bundle
 from src.loaders.json_loader import dataset_from_bundle
 from src.planner.examples import example_profile
@@ -105,7 +107,12 @@ def test_core_files_exclude_scraper_and_tests():
 
 def test_web_files_run_from_the_zip(tmp_path: Path):
     out = tmp_path / "py"
-    assert web_files_main(["--output-dir", str(out)]) == 0
+    fixtures = tmp_path / "fixtures"
+    argv = ["--output-dir", str(out), "--fixture-dir", str(fixtures)]
+    assert web_files_main(argv) == 0
+    # the offline layout view test (Playwright) reads the example's result
+    generated = json.loads((fixtures / "example.combine.json").read_text("utf-8"))
+    assert generated["result"]["layout"]["design"]["paths"]
     assert (out / "data_bundle.json").read_text(encoding="utf-8").startswith("{")
     defaults = json.loads((out / "defaults.json").read_text(encoding="utf-8"))
     meta = json.loads((DATA_DIR / "meta.json").read_text(encoding="utf-8"))
@@ -169,3 +176,66 @@ def test_pyodide_and_networkx_versions_agree():
     wheel = f"networkx-{networkx[1]}-py3-none-any.whl"
     assert wheel in worker
     assert wheel in smoke
+
+
+EXAMPLE = WEB / "tests" / "fixtures" / "example.farm-profile.json"
+
+
+@pytest.fixture(scope="module")
+def example() -> dict:
+    """The example farm profile (level 56, plots unlocked, design layer on)."""
+    return json.loads(EXAMPLE.read_text("utf-8"))
+
+
+@pytest.fixture(scope="module")
+def combined(bundle: dict, example: dict) -> dict:
+    return combine_farm_profile(bundle, example)
+
+
+def test_combine_matches_the_cli(combined: dict, tmp_path_factory):
+    """The web layout view shows what combined.json / combined.svg hold."""
+    out = tmp_path_factory.mktemp("combine")
+    args = ["--farm-profile", str(EXAMPLE), "--output-dir", str(out)]
+    assert combine_cli.main(args) == 0
+    cli = json.loads((out / "combined.json").read_text("utf-8"))
+    assert combined["result"] == cli
+    json.dumps(combined)
+
+
+def test_combine_lays_out_on_the_profile_map(
+    bundle: dict, example: dict, combined: dict
+):
+    fm = merge_maps(
+        BaseMap.model_validate(bundle["base_map"]),
+        ProfileMap.model_validate(example["profile_map"]),
+    )
+    view = combined["map"]
+    assert cells_to_tiles([tuple(r) for r in view["usable"]]) == fm.usable_tiles()
+    base = merge_maps(BaseMap.model_validate(bundle["base_map"]), ProfileMap())
+    assert len(fm.usable_tiles()) > len(base.usable_tiles())
+    assert view["design_zones"] == []
+
+
+def test_combine_draws_paths_with_the_design_layer(combined: dict):
+    design = combined["result"]["layout"]["design"]
+    assert design and design["paths"]
+    assert combined["result"]["weighted_flow_distance"] > 0
+
+
+def test_combine_ignores_the_background(bundle: dict, example: dict, combined: dict):
+    """A screenshot exists only on the player's computer, never on the site."""
+    profile = json.loads(json.dumps(example))
+    profile["profile_map"]["background"] = {
+        "image": "missing.png",
+        "image_width": 100,
+        "image_height": 100,
+        "origin_px": [50, 0],
+        "x_axis_px": [2, 1],
+        "y_axis_px": [-2, 1],
+    }
+    assert combine_farm_profile(bundle, profile)["result"] == combined["result"]
+
+
+def test_combine_rejects_invalid_profile(bundle: dict):
+    with pytest.raises(ValueError):
+        combine_farm_profile(bundle, {"player": {"level": 0}})

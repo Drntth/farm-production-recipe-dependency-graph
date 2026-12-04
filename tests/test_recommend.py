@@ -9,10 +9,11 @@ from pathlib import Path
 import pytest
 
 from src.layout.farm_map import cells_to_tiles, load_base_map
+from src.layout.map_view import tile_rects
 from src.loaders.json_loader import DataSet, load_data
 from src.recommend import cli as recommend_cli
 from src.recommend import level_recommendation, recommendations
-from src.recommend.build import base_farm_map, tile_rects
+from src.recommend.build import base_farm_map
 from src.schema import CURRENT, KEY
 
 DATA_DIR = Path("data")

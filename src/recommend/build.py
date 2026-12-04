@@ -28,14 +28,8 @@ from collections.abc import Iterable
 from typing import Any
 
 from src.api.core import COMBINED_STEM, combined_plan
-from src.layout.farm_map import (
-    BaseMap,
-    FarmMap,
-    ProfileMap,
-    Tile,
-    merge_maps,
-    outline_segments,
-)
+from src.layout.farm_map import BaseMap, FarmMap, ProfileMap, merge_maps
+from src.layout.map_view import map_view
 from src.loaders.json_loader import DataSet
 from src.planner.examples import example_profile
 from src.schema import stamp
@@ -55,71 +49,6 @@ def _dump(payload: Json) -> str:
 def base_farm_map(base: BaseMap) -> FarmMap:
     """The base map with an empty profile map: only section ``base`` unlocked."""
     return merge_maps(base, ProfileMap())
-
-
-def tile_rects(tiles: set[Tile]) -> list[list[int]]:
-    """
-    *tiles* as ``[x, y, w, h]`` rectangles: runs along x, equal runs of
-    consecutive rows merged. Deterministic; not the fewest rectangles.
-    """
-    runs: dict[int, list[tuple[int, int]]] = {}
-    for y in sorted({y for _, y in tiles}):
-        xs = sorted(x for x, ty in tiles if ty == y)
-        start = prev = xs[0]
-        for x in [*xs[1:], None]:
-            if x is not None and x == prev + 1:
-                prev = x
-                continue
-            runs.setdefault(y, []).append((start, prev - start + 1))
-            if x is not None:
-                start = prev = x
-    open_rects: dict[tuple[int, int], list[int]] = {}  # (x, w) -> rect
-    rects: list[list[int]] = []
-    for y in sorted(runs):
-        current = set(runs[y])
-        for key in list(open_rects):
-            rect = open_rects[key]
-            if key in current and rect[1] + rect[3] == y:
-                rect[3] += 1
-                current.discard(key)
-            else:
-                rects.append(open_rects.pop(key))
-        for x, w in sorted(current):
-            open_rects[x, w] = [x, y, w, 1]
-    rects.extend(open_rects.values())
-    return sorted(rects, key=lambda r: (r[1], r[0]))
-
-
-def map_view(farm_map: FarmMap) -> Json:
-    """
-    The map every level recommendation is laid out on, for the farm view:
-    usable tiles (section ``base``, buildable minus blocked zones) as
-    rectangles and their bounds, the outline of every farm section (shown
-    faint) and the fixed buildings.
-    """
-    usable = farm_map.usable_tiles() or set()
-    bounds = None
-    if usable:
-        xs, ys = [x for x, _ in usable], [y for _, y in usable]
-        bounds = [min(xs), min(ys), max(xs) - min(xs) + 1, max(ys) - min(ys) + 1]
-    return stamp(
-        "recommendation_map",
-        {
-            "width": farm_map.width,
-            "height": farm_map.height,
-            "usable": tile_rects(usable) if usable else [],
-            "usable_bounds": bounds,
-            "farm_outline": [
-                [a[0], a[1], b[0], b[1]]
-                for a, b in outline_segments(farm_map.farm_tiles())
-            ],
-            "fixed": [
-                {"id": f.id, "name": f.label, "x": f.x, "y": f.y}
-                | {"width": f.width, "height": f.height}
-                for f in farm_map.placed_fixed
-            ],
-        },
-    )
 
 
 def level_name(level: int) -> str:
