@@ -1,6 +1,6 @@
-// "My farms": farm profiles in IndexedDB (kept over a reload), a form that follows
-// the level, JSON export → import unchanged, no Pyodide before the first
-// calculation; then (network: Pyodide from the CDN) two profiles get their own plans.
+// "My farms": farm profiles in IndexedDB (kept over a reload), a small form that
+// follows the level (level, building copies, fields: v3.0.0 D5), JSON export → import
+// unchanged (an old profile keeps its removed fields), links to the editor, no Pyodide.
 import { expect, type Page, test } from "@playwright/test";
 
 async function createProfile(page: Page, name: string, level: number) {
@@ -51,6 +51,63 @@ test("two farm profiles side by side, kept over a reload; the form follows the l
   expect(requests.filter((u) => /pyodide/i.test(u))).toEqual([]);
 });
 
+test("the form holds only level, copies and fields; no plan, each farm links to the editor", async ({ page }) => {
+  await page.goto("profiles/");
+  await createProfile(page, "Small form", 40);
+  const form = page.getByTestId("profile-form");
+  await form.evaluate((el) => el.querySelectorAll("details").forEach((d) => (d.open = true)));
+  // every location field is a copies field; no slots, stars, animals or beehives
+  const fields = form.locator("[data-location] [data-field]");
+  expect(await fields.count()).toBeGreaterThan(0);
+  expect(await form.locator('[data-location] [data-field]:not([data-field="owned"])').count()).toBe(0);
+  for (const id of ["barn_capacity", "silo_capacity", "fishing_spots_unlocked"]) {
+    await expect(page.getByTestId(`player-${id}`)).toHaveCount(0);
+  }
+  await expect(form.locator('input[type="time"]')).toHaveCount(0);
+  await expect(page.getByTestId("calculate")).toHaveCount(0);
+  const link = page.getByTestId("editor-links").getByRole("link", { name: "Small form: open in the editor" });
+  await expect(link).toHaveAttribute("href", /\/editor\/\?id=[\w-]+$/);
+  await expect(link).not.toHaveAttribute("href", /\/hu\//);
+});
+
+test("an old profile with the removed fields imports and keeps them untouched (hu)", async ({ page }) => {
+  await page.goto("hu/profiles/");
+  const old = {
+    schema_version: 1,
+    name: "Régi",
+    player: {
+      schema_version: 1,
+      level: 25,
+      barn_capacity: 60,
+      fishing_spots_unlocked: 3,
+      locations: { bakery: { owned: 1, slots: 5, mastery_stars: 2 } },
+    },
+    profile_map: { schema_version: 1 },
+    design: { schema_version: 1 },
+    planner: { schema_version: 2, production: { login_window: { start: "08:00", logins: 4 } } },
+    templates: {},
+  };
+  await page
+    .getByTestId("import")
+    .setInputFiles({ name: "old.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(old)) });
+  await expect(page.getByTestId("profile-tabs").getByRole("tab", { name: /^Régi / })).toHaveAttribute(
+    "aria-selected",
+    "true",
+  );
+  await expect(page.getByTestId("import-errors")).toHaveCount(0);
+  await expect(page.getByTestId("invalid-summary")).toHaveCount(0);
+  await expect(page.getByTestId("editor-links").getByRole("link").first()).toHaveAttribute(
+    "href",
+    /\/hu\/editor\/\?id=/,
+  );
+  const [download] = await Promise.all([page.waitForEvent("download"), page.getByTestId("export").click()]);
+  const text = await (await download.createReadStream()).toArray().then((c) => Buffer.concat(c).toString("utf-8"));
+  const exported = JSON.parse(text);
+  expect(exported.player.barn_capacity).toBe(60);
+  expect(exported.player.locations.bakery).toEqual({ owned: 1, slots: 5, mastery_stars: 2 });
+  expect(exported.planner.production.login_window).toEqual({ start: "08:00", logins: 4 });
+});
+
 /** Inputs and the page itself fit the screen width: nothing to scroll sideways. */
 async function expectNoSidewaysScroll(page: Page) {
   const overflow = await page.evaluate(() => {
@@ -72,7 +129,6 @@ test("the farm profile form fits a phone and a tablet", async ({ page }) => {
   await form.evaluate((el) => el.querySelectorAll("details").forEach((d) => (d.open = true)));
   await expectNoSidewaysScroll(page);
   // the placeholders say who gives the value
-  await expect(page.getByTestId("player-barn_capacity")).toHaveAttribute("placeholder", "nincs megadva");
   await expect(form.locator('[data-location] input[placeholder="a tervező adja"]').first()).toBeVisible();
 });
 
@@ -96,16 +152,14 @@ for (const scale of [1.3, 1.6]) {
 test("an exported farm profile imports unchanged", async ({ page }) => {
   await page.goto("hu/profiles/");
   await createProfile(page, "Export", 25);
-  const beehives = page.locator('[data-location="beehive_tree"] input[data-field="beehives"]');
-  if (await beehives.count()) {
-    await beehives.fill("2");
-    await beehives.blur();
-  }
+  await page.getByTestId("player-fields_owned").fill("8");
+  await page.getByTestId("player-fields_owned").blur();
   const [download] = await Promise.all([page.waitForEvent("download"), page.getByTestId("export").click()]);
   const text = await (await download.createReadStream()).toArray().then((c) => Buffer.concat(c).toString("utf-8"));
   const exported = JSON.parse(text);
   expect(exported.name).toBe("Export");
   expect(exported.player.level).toBe(25);
+  expect(exported.player.fields_owned).toBe(8);
 
   await page
     .getByTestId("import")
@@ -119,39 +173,6 @@ test("an exported farm profile imports unchanged", async ({ page }) => {
     .getByTestId("import")
     .setInputFiles({ name: "bad.json", mimeType: "application/json", buffer: Buffer.from("{") });
   await expect(page.getByRole("alert")).toContainText("Az import nem sikerült");
-});
-
-test("two farm profiles give their own plans (Pyodide)", async ({ page }, info) => {
-  test.skip(info.project.name !== "desktop", "the Pyodide download runs once, on desktop");
-  test.setTimeout(180_000);
-  await page.goto("profiles/");
-  await createProfile(page, "Early", 15);
-  await page.getByTestId("calculate").click();
-  const plan = page.getByTestId("profile-plan");
-  await expect(plan.getByTestId("login-times").locator("li").first()).toHaveText(/^\d\d:\d\d$/, { timeout: 150_000 });
-  const early = await plan.innerText();
-  // the first call: loading and planning timed apart (not the same number twice)
-  const [load, planning] = ((await page.getByTestId("timing").innerText()).match(/\d+(\.\d+)?/g) ?? []).map(Number);
-  expect(planning).toBeLessThan(load);
-  // the planner's notes in the page language, not the Python log text
-  await expect(page.getByTestId("notes")).toContainText("Barn capacity is not set");
-  await expect(page.getByTestId("notes")).not.toContainText("Player config");
-
-  await createProfile(page, "Late", 50);
-  await expect(plan).toHaveCount(0);
-  await page.getByTestId("calculate").click();
-  await expect(plan.getByTestId("login-times").locator("li").first()).toBeVisible({ timeout: 60_000 });
-  expect(await plan.innerText()).not.toBe(early);
-  await expect(page.getByTestId("timing")).toContainText("plan in");
-
-  await page.getByTestId("player-fields_owned").fill("3");
-  await page.getByTestId("player-fields_owned").blur();
-  await expect(page.getByTestId("stale")).toBeVisible();
-
-  // the plan on a phone: nothing to scroll sideways
-  await page.setViewportSize({ width: 390, height: 844 });
-  await plan.evaluate((el) => el.querySelectorAll("details").forEach((d) => (d.open = true)));
-  await expectNoSidewaysScroll(page);
 });
 
 // Icons, legend and item drawings: the keyword is visible next to an icon and part of the accessible name
@@ -168,7 +189,7 @@ for (const { lang, path, owned } of [
       const legend = page.getByTestId("legend");
       expect(await legend.evaluate((el) => (el as HTMLDetailsElement).open)).toBe(false);
       await legend.locator("summary").click();
-      await expect(legend.locator("ul").first().locator("li")).toHaveCount(13);
+      await expect(legend.locator("ul").first().locator("li")).toHaveCount(5);
       await expect(legend.locator("ul").first().locator("li svg").first()).toBeVisible();
       await expect(legend.getByText(owned, { exact: false }).first()).toBeVisible();
       await expect(legend.locator("ul").last().locator("li")).toHaveCount(3);
@@ -194,37 +215,20 @@ for (const { lang, path, owned } of [
       expect(await label.locator("svg").count()).toBeGreaterThan(0);
     });
 
-    test("every location field has its concept icon, beehives too", async ({ page }) => {
+    test("the fields field has its icon and keyword", async ({ page }) => {
       await page.goto(path);
-      // the beehive tree opens at level 39; the form data holds every game level
-      await createProfile(page, "Every icon", 40);
-      const beehives = page.locator('[data-location] fieldset[data-field="beehives"]');
-      await expect(beehives).toHaveCount(1);
-      await expect(beehives.locator("legend svg")).toHaveCount(1);
-      for (const f of ["owned", "slots", "mastery_stars", "animals"]) {
-        const field = page.locator(`[data-location] [data-field="${f}"]`).first();
-        const holder = field.locator("xpath=ancestor-or-self::*[self::label or self::fieldset][1]");
-        if (await field.count()) expect(await holder.locator("svg").count(), f).toBeGreaterThan(0);
-      }
-    });
-
-    test("storage fields keep their names and show the barn, silo and fishing drawings", async ({ page }) => {
-      await page.goto(path);
-      await createProfile(page, "Storage", 25);
-      for (const field of ["barn_capacity", "silo_capacity", "fishing_spots_unlocked"]) {
-        const input = page.getByTestId(`player-${field}`);
-        const label = input.locator("xpath=ancestor::label[1]");
-        await expect(label.locator(".item-drawing[aria-hidden='true']")).toHaveCount(1);
-        await expect(input).toHaveAttribute("aria-label", /\S/);
-      }
+      await createProfile(page, "Fields icon", 25);
+      const input = page.getByTestId("player-fields_owned");
+      await expect(input).toHaveAttribute("aria-label", /\S/);
+      expect(await input.locator("xpath=ancestor::label[1]").locator("svg").count()).toBeGreaterThan(0);
     });
 
     test("an invalid value shows the invalid icon in its message and in the summary", async ({ page }) => {
       await page.goto(path);
       await createProfile(page, "Icons", 25);
-      const barn = page.getByTestId("player-barn_capacity");
-      await barn.fill("60");
-      await barn.blur();
+      const fields = page.getByTestId("player-fields_owned");
+      await fields.fill("2.5");
+      await fields.blur();
       await expect(page.locator("p.field-error").first().locator("svg")).toHaveCount(1);
       await expect(page.getByTestId("invalid-summary").locator("svg")).toHaveCount(1);
     });
@@ -250,14 +254,13 @@ for (const { lang, path, owned } of [
   });
 }
 
-// The location cards on a phone, in both themes: the drawing fills its tile, a button row stays
-// one short block (the value buttons side by side), and a dropdown shows its whole selected text.
+// The location cards on a phone, in both themes: the drawing fills its tile and a dropdown
+// shows its whole selected text.
 for (const theme of ["light", "dark"]) {
   test(`location cards fit a phone (${theme})`, async ({ page }, info) => {
     test.skip(info.project.name !== "mobile", "the phone layout");
     await page.addInitScript((t) => localStorage.setItem("theme", t), theme);
     await page.goto("hu/profiles/");
-    // the beehive tree opens at level 39; the form data holds every game level
     await createProfile(page, "Phone", 40);
     const card = page.locator("[data-location]").first();
 
@@ -265,10 +268,6 @@ for (const theme of ["light", "dark"]) {
     const tile = await drawing.boundingBox();
     const svg = await drawing.locator("svg").boundingBox();
     expect(svg!.width, "drawing inside its tile").toBeGreaterThanOrEqual(tile!.width * 0.7);
-
-    const stars = card.locator('fieldset[data-field="mastery_stars"] label');
-    const tops = await stars.evaluateAll((els) => els.slice(1).map((e) => Math.round(e.getBoundingClientRect().top)));
-    expect(new Set(tops).size, "the star buttons in one row").toBe(1);
 
     for (const select of await card.locator("select").all()) {
       const fits = await select.evaluate((el: HTMLSelectElement) => {
@@ -302,15 +301,15 @@ for (const path of ["profiles/", "hu/profiles/"]) {
     await expect(last).toHaveAttribute("data-exported", "yes");
 
     // a change within 7 days: no reminder
-    const barn = page.getByTestId("player-barn_capacity");
-    await barn.fill("500");
-    await barn.blur();
+    const fields = page.getByTestId("player-fields_owned");
+    await fields.fill("5");
+    await fields.blur();
     await expect(reminder).toBeHidden();
 
     // 8 days later a change brings it back; the export time survives a reload
     await page.clock.fastForward(8 * 24 * 3600_000);
-    await barn.fill("525");
-    await barn.blur();
+    await fields.fill("6");
+    await fields.blur();
     await expect(reminder).toBeVisible();
     await expect(last).toContainText("8");
     await page.reload();

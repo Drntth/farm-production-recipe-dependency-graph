@@ -1,5 +1,5 @@
-// Accessibility of the pages (WCAG 2.2 A and AA, axe-core): home, a level page (layout and plan
-// tab, taken from the built links), How it works, Usage and My farms; English and Hungarian,
+// Accessibility of the pages (WCAG 2.2 A and AA, axe-core): home, an example map (taken from
+// the built links, its suggestion panel opened), How it works, Usage and My farms; English and Hungarian,
 // light and dark, phone and desktop. Also: main controls at least 44 x 44 CSS px on the phone,
 // and no motion under prefers-reduced-motion. Exceptions are listed in EXCEPTIONS with a reason.
 import AxeBuilder from "@axe-core/playwright";
@@ -21,14 +21,15 @@ const EXCEPTIONS: Exception[] = [];
 
 type Lang = "en" | "hu";
 const HOME: Record<Lang, string> = { en: "./", hu: "hu/" };
+const LEVELS: Record<Lang, string> = { en: "levels/", hu: "hu/levels/" };
 const OTHER: Record<Lang, string[]> = {
-  en: ["how-it-works/", "usage/", "profiles/"],
-  hu: ["hu/how-it-works/", "hu/usage/", "hu/profiles/"],
+  en: ["levels/", "how-it-works/", "usage/", "profiles/"],
+  hu: ["hu/levels/", "hu/how-it-works/", "hu/usage/", "hu/profiles/"],
 };
 
-/** The first level card of the home page: the level is never hard-coded. */
+/** The first level card of the example maps list: the level is never hard-coded. */
 async function levelHref(page: Page, lang: Lang): Promise<string> {
-  await page.goto(HOME[lang]);
+  await page.goto(LEVELS[lang]);
   const href = await page.getByTestId("level-card").first().getAttribute("href");
   expect(href).toBeTruthy();
   return href!;
@@ -39,7 +40,6 @@ async function pagesOf(page: Page, lang: Lang): Promise<Array<{ name: string; pa
   return [
     { name: "home", path: HOME[lang] },
     { name: "level", path: level },
-    { name: "level plan", path: `${level}plan/` },
     ...OTHER[lang].map((path) => ({ name: path.replace(/\/$/, ""), path })),
   ];
 }
@@ -77,14 +77,19 @@ for (const lang of ["en", "hu"] as const) {
         test.setTimeout(180_000);
         // one report for all pages: a failing page does not hide the others
         const failures: Record<string, string[]> = {};
-        // the layout view with its map: the example profile and the generated fixture (offline)
+        // the editor with its map: the example profile and the generated fixture (offline)
         await injectFixture(page);
         await seedProfile(page, EXAMPLE_PROFILE);
-        const layout = { name: "farm layout", path: `${lang === "hu" ? "hu/" : ""}profiles/layout/?id=${EXAMPLE_ID}` };
+        const layout = { name: "farm layout", path: `${lang === "hu" ? "hu/" : ""}editor/?id=${EXAMPLE_ID}` };
         for (const p of [...(await pagesOf(page, lang)), layout]) {
           await page.goto(p.path);
           await expect(page.locator("main")).toBeVisible();
           if (p.name === "farm layout") await expect(page.getByTestId("farm-view")).toBeVisible();
+          if (p.name === "level") {
+            // the suggestion cards are scanned too: axe skips the closed panel's content
+            await page.getByTestId("suggestions").locator("summary").click();
+            await expect(page.getByTestId("suggestion-cards")).toBeVisible();
+          }
           const results = await new AxeBuilder({ page })
             .withTags(TAGS)
             .disableRules(exceptionsFor(lang, p.name))
@@ -108,7 +113,7 @@ test.describe("controls and motion", () => {
     const level = await levelHref(page, "en");
     const controls =
       "header button, header a.icon-btn, main button, main select, main a.btn, main a.icon-btn, main a.nav-link, main a.tile";
-    for (const path of [HOME.en, level, `${level}plan/`, "how-it-works/", "usage/"]) {
+    for (const path of [HOME.en, LEVELS.en, level, "how-it-works/", "usage/"]) {
       await page.goto(path);
       const boxes = await page.locator(controls).evaluateAll((els) =>
         els
@@ -131,7 +136,7 @@ test.describe("controls and motion", () => {
   test("prefers-reduced-motion turns the motion off", async ({ page }) => {
     await page.emulateMedia({ reducedMotion: "reduce" });
     const level = await levelHref(page, "en");
-    for (const path of [HOME.en, level, `${level}plan/`]) {
+    for (const path of [HOME.en, level]) {
       await page.goto(path);
       const moving = await page.evaluate(() => {
         const out: string[] = [];

@@ -1,0 +1,23 @@
+---
+// One feature card of the landing page: concept icon, title, text, optional badge.
+import { Icon } from "astro-icon/components";
+
+interface Props {
+  icon: string;
+  title: string;
+  text: string;
+  badge?: string;
+}
+const { icon, title, text, badge } = Astro.props;
+---
+
+<li class="card reveal feature-card min-w-0 p-5" data-testid="feature-card">
+  <div class="flex items-center justify-between gap-3">
+    <span class="feature-icon" aria-hidden="true">
+      <Icon name={icon} class="size-6" />
+    </span>
+    {badge && <span class="badge badge-warn">{badge}</span>}
+  </div>
+  <h3 class="mt-4 text-xl">{title}</h3>
+  <p class="mt-2 text-sm">{text}</p>
+</li>

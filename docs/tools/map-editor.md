@@ -53,3 +53,14 @@ The editor's steps (the numbered tabs of the side panel):
 9. **Templates**: make a design template. On the **farm map**, the **cut** tool takes the current items (step 8) fully inside the dragged rectangle and its design-zone tiles (step 5). Another design can be loaded as a **design screenshot** and calibrated as its own background (A, B, C as in step 1, tool **calibrate**). On either surface, **frame** drags the template rectangle, **building** adds one copy of an id (a click uses its layout size from step 7), **decoration** marks taken tiles (Alt + drag erases). **Download template** writes `<name>.json` relative to the frame (save it in `config/templates/`); only buildings fully inside the frame are kept, overlapping buildings stop the download, and a building wins over a decoration tile. **Open template** loads a template file to edit it. The template is kept in the browser, never in the map JSON.
 
 The game's Layout Edit Mode shows no tile grid, so the graphical output always draws the grid and every footprint.
+
+## Web editor
+
+The site has its own map editor (v3.0.0, `/editor/?id=<profile id>`, `/hu/editor/`; skeleton: the farm view of a stored farm profile and the plot switches). It is the 80 % of the site; `tools/farm_map_editor.html` stays the measuring tool for the shared base map and is retired once the web measures it.
+
+- A profile picker (the profiles of "My farms", [browser-planner.md](browser-planner.md)) and the farm view of the picked profile: the worker (`combine_farm_profile` in Pyodide) combines the profile with the base map and the farm view draws it with blocks, paths and design zones.
+- Plots are switches: Tab moves between them, Enter or Space toggles, a click toggles when it is not on a block. A locked plot is drawn hatched, with a legend, so the state is not shown by colour alone. Base plots (section `base`) cannot be locked.
+- A toggle saves `profile_map.unlocked` in IndexedDB at once and recomputes the layout; the old layout stays visible until the new one is ready.
+- `/profiles/layout/?id=` (the v2.6 layout view address) redirects to the editor.
+- `web/src/editor/core.ts` is a TypeScript port of only the helpers the web needs from the CORE block of `tools/farm_map_editor.html` (tiles and cells, `outlineSegments`, `bbox`, plot lookup, `isUnlocked`, `toggleUnlocked`, plot names). `web/src/editor/core.test.ts` runs that CORE block on the same inputs, every base map plot included, and fails when the outputs differ ([v2-design.md](../v2-design.md), decision 2026-12-15). Change the CORE block and `core.ts` together.
+- Later: v3.1 automatic layout on the own map, v3.2 manual arranger (drag) ([roadmap.md](../roadmap.md)).

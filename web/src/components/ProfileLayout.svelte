@@ -1,100 +1,112 @@
 <script lang="ts">
-  // The layout view of one farm profile (v2.6, D3): the id comes from the query
-  // (?id=), the profile is loaded from the browser store and checked (profile check);
-  // an invalid profile is not planned and the fields are listed. The layout comes from
-  // the Pyodide worker (combineFarmProfile). Client-only: the page reads the query.
-  import { onMount } from "svelte";
-  import { content, fill, localePath, number, type Lang } from "../i18n";
-  import { url } from "../paths";
+  // The layout of one farm profile (v2.6, the editor's map since v3.0): the profile is
+  // checked first (profile check); an invalid one is not planned and its fields are listed.
+  // The layout comes from the Pyodide worker (combineFarmProfile) and is drawn by FarmView
+  // with the plots of the base map. A new `profile` (a plot toggled, another profile picked)
+  // is planned again; the old layout stays visible until the new one is ready.
+  import { untrack } from "svelte";
+  import { content, fill, localePath, type Lang } from "../i18n";
   import FarmView from "./FarmView.svelte";
   import Icon from "./Icon.svelte";
+  import type { PlotView } from "../editor/core";
   import { exportJson } from "../profiles/profile";
   import { checkProfile, ruleMessage, type Bounds, type FieldError } from "../profiles/check";
-  import { createProfileStore } from "../profiles/store";
-  import { translateWarning } from "../profiles/warnings";
+  import type { FarmProfile } from "../profiles/types";
+  import { NOTE_PATTERNS, translateWarning } from "../profiles/warnings";
   import { combineFarmProfile, onProgress, type CombineResult, type Progress } from "../worker/client";
 
   interface Props {
     lang: Lang;
+    profile: FarmProfile;
+    /** the value bounds of the profile check (py/defaults.json) */
+    bounds: Bounds;
+    /** plots drawn on the map; none: a plain layout view */
+    plots?: PlotView[];
+    onPlotToggle?: (id: string) => void;
   }
-  let { lang }: Props = $props();
+  let { lang, profile, bounds, plots = [], onPlotToggle }: Props = $props();
   const c = $derived(content(lang));
   const t = $derived(c.farmLayout);
+  const ed = $derived(c.editor);
   const lv = $derived(c.level);
   const back = $derived(localePath(lang, "profiles/"));
 
-  type Status = "loading" | "noId" | "unknown" | "invalid" | "error" | "ready";
+  type Status = "loading" | "invalid" | "error" | "ready";
   let status = $state<Status>("loading");
+  let busy = $state(false);
   let errorText = $state("");
-  let name = $state("");
   let invalid = $state<FieldError[]>([]);
-  let bounds = $state<Bounds | null>(null);
   let result = $state<CombineResult | null>(null);
   let progress = $state<Progress | null>(null);
   let warnings = $state<string[]>([]);
+  const name = $derived(profile.name ?? "?");
 
   const locale = $derived(lang === "hu" ? "hu-HU" : "en-GB");
 
-  // a field of an invalid profile, by its name (the path stays when unknown)
-  const PLAYER_NAMES: Record<string, string> = {
-    barn_capacity: c.profiles.barn,
-    silo_capacity: c.profiles.silo,
-    fields_owned: c.profiles.fields,
-    fishing_spots_unlocked: c.profiles.fishing,
-  };
+  // a field of an invalid profile, by its name (checkProfile reports level, fields and
+  // copies only, v3.0); an unknown path stays as it is
   function labelOf(path: string): string {
     if (path === "player.level") return c.profiles.level;
-    if (path === "planner.production.login_window.logins") return c.profiles.logins;
+    if (path === "player.fields_owned") return c.profiles.fields;
     const [head, id, field] = path.split(".");
     if (head === "locations") {
-      const location = bounds?.locations[id]?.name ?? id;
+      const location = bounds.locations[id]?.name ?? id;
       return `${location}: ${c.profiles.fieldNames[field as keyof typeof c.profiles.fieldNames] ?? field}`;
     }
-    return PLAYER_NAMES[id] ?? path;
+    return path;
   }
 
-  onMount(() => {
-    const off = onProgress((p) => (progress = p));
-    (async () => {
-      const id = new URLSearchParams(location.search).get("id");
-      if (!id) {
-        status = "noId";
-        return;
-      }
-      const response = await fetch(url("py/defaults.json"));
-      if (!response.ok) throw new Error(`py/defaults.json: HTTP ${response.status}`);
-      bounds = (await response.json()) as Bounds;
-      const record = await createProfileStore().get(id);
-      if (!record) {
-        status = "unknown";
-        return;
-      }
-      name = record.profile.name ?? "?";
-      const errors = checkProfile(record.profile, bounds);
-      if (errors.length > 0) {
-        invalid = errors;
-        status = "invalid";
-        return;
-      }
-      const out = await combineFarmProfile(JSON.parse(exportJson(record.profile)));
+  // notes about settings the v3.0 form no longer has (barn, silo): a new profile leaves them
+  // unset, so they would always show; the layout does not depend on them
+  const HIDDEN_NOTES = NOTE_PATTERNS.filter(([key]) => key === "storageNotSet" || key === "siloFull").map(
+    ([, pattern]) => pattern,
+  );
+  const shownNote = (note: string) => {
+    const message = note.replace(/^src\.[a-z_.]+: /, ""); // "<logger>: <message>"
+    return !HIDDEN_NOTES.some((pattern) => pattern.test(message));
+  };
+
+  $effect(() => onProgress((p) => (progress = p)));
+
+  // only the latest request may show its result: a toggle during a calculation plans again
+  let run = 0;
+  async function plan(p: FarmProfile) {
+    const mine = ++run;
+    const errors = checkProfile(p, bounds);
+    if (errors.length > 0) {
+      invalid = errors;
+      status = "invalid";
+      return;
+    }
+    busy = status === "ready";
+    try {
+      const out = await combineFarmProfile(JSON.parse(exportJson(p)));
+      if (mine !== run) return;
       result = out;
-      warnings = [...new Set([...out.result.warnings, ...out.warnings])];
+      warnings = [...new Set([...out.result.warnings, ...out.warnings])].filter(shownNote);
       status = "ready";
-    })().catch((error: unknown) => {
+    } catch (error: unknown) {
+      if (mine !== run) return;
       errorText = error instanceof Error ? error.message : String(error);
       status = "error";
-    });
-    return () => off();
+    } finally {
+      if (mine === run) busy = false;
+    }
+  }
+  $effect(() => {
+    const p = profile;
+    untrack(() => plan(p));
   });
 
   const noteNames = $derived({
-    location: (id: string) => bounds?.locations[id]?.name ?? id,
-    storage: (key: string) => (key === "barn_capacity" ? c.profiles.barn : c.profiles.silo),
+    location: (id: string) => bounds.locations[id]?.name ?? id,
+    storage: (key: string) => key,
   });
   const comb = $derived(result?.result);
+  const unlockedCount = $derived(plots.filter((p) => p.unlocked).length);
   const labels = $derived({
     map: fill(t.mapAlt, { name }),
-    hint: lv.mapHint,
+    hint: plots.length > 0 && onPlotToggle ? `${lv.mapHint} ${ed.plotsHint}` : lv.mapHint,
     zoomIn: lv.zoomIn,
     zoomOut: lv.zoomOut,
     reset: lv.resetView,
@@ -117,16 +129,12 @@
     designZone: lv.designZone,
     weightedFlow: lv.weightedFlow,
     weightedFlowHint: lv.weightedFlowHint,
+    lockedPlot: ed.lockedPlot,
+    unlockedPlot: ed.unlockedPlot,
+    basePlot: ed.basePlot,
+    plotSwitch: ed.plotSwitch,
   });
 </script>
-
-<section class="card p-5 sm:p-6">
-  <h1 class="text-3xl sm:text-4xl">
-    <span class="text-gradient">{t.title}</span>
-  </h1>
-  <p class="mt-3 max-w-3xl">{t.intro}</p>
-  <p class="mt-4"><a class="btn btn-ghost" href={back} data-testid="back-to-farms">{t.back}</a></p>
-</section>
 
 {#if status === "loading"}
   <section class="card mt-8 p-4 sm:p-6" aria-live="polite" data-testid="layout-loading">
@@ -135,11 +143,6 @@
       {t.calculating}
       {#if progress}{fill(c.profiles.loading, { stage: c.profiles.stages[progress.stage] })}{/if}
     </p>
-  </section>
-{:else if status === "noId" || status === "unknown"}
-  <section class="card mt-8 p-4 sm:p-6" data-testid="layout-empty">
-    <p>{status === "noId" ? t.noId : t.unknownId}</p>
-    <p class="mt-3"><a class="btn btn-primary" href={back}>{t.back}</a></p>
   </section>
 {:else if status === "error"}
   <section class="card mt-8 p-4 sm:p-6" role="alert" data-testid="layout-error">
@@ -159,6 +162,7 @@
         <li>{labelOf(e.path)}: {ruleMessage(e, c.profiles.validation)}</li>
       {/each}
     </ul>
+    <p class="mt-3"><a class="btn btn-ghost" href={back}>{t.back}</a></p>
   </section>
 {:else if status === "ready" && comb && result}
   <section class="card mt-8 p-4 sm:p-6" aria-labelledby="layout-summary" data-testid="layout-summary">
@@ -172,14 +176,22 @@
         <dt class="muted text-sm">{t.notPlaced}</dt>
         <dd class="text-xl font-semibold">{comb.summary.blocks_not_placed.length}</dd>
       </div>
-      <div>
-        <dt class="muted text-sm">{t.logins}</dt>
-        <dd class="text-xl font-semibold">{number(comb.summary.logins_per_day, lang)}</dd>
-      </div>
+      {#if plots.length > 0}
+        <div>
+          <dt class="muted text-sm">{ed.unlockedCount}</dt>
+          <dd class="text-xl font-semibold" data-testid="unlocked-count">{unlockedCount}</dd>
+        </div>
+      {/if}
     </dl>
+    <p class="muted mt-3 flex min-h-6 items-center gap-2 text-sm" role="status" data-testid="layout-busy">
+      {#if busy}
+        <span class="inline-flex animate-spin motion-reduce:animate-none"><Icon name="loader-circle" size={16} /></span>
+        {t.recalculating}
+      {/if}
+    </p>
   </section>
 
-  <div class="mt-8">
+  <div class="mt-8" aria-busy={busy}>
     <FarmView
       map={result.map}
       layout={comb.layout.blocks}
@@ -190,6 +202,8 @@
       design={comb.layout.design ?? null}
       designZones={result.map.design_zones}
       weightedFlowDistance={comb.weighted_flow_distance}
+      {plots}
+      {onPlotToggle}
     />
   </div>
 

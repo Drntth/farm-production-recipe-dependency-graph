@@ -1,10 +1,13 @@
 ---
-// Home page in one language: title with the level picker on the right, full-width intro, then a
-// card for every level (blocks, logins per day, new buildings, blocks not placed).
+// Landing page in one language (v3.0.0): hero with the farm illustration and two calls to
+// action (editor, example maps), a look at an example level (the static layout SVG of the
+// level, not the interactive FarmView: that needs about 25 level-page labels and its JS on
+// the first page), then four feature cards.
 import { Icon } from "astro-icon/components";
-import LevelPicker from "../components/LevelPicker.svelte";
+import FarmIllustration from "../components/landing/FarmIllustration.astro";
+import FeatureCard from "../components/landing/FeatureCard.astro";
 import Base from "../layouts/Base.astro";
-import { label, loadIndex, newBuildings } from "../data";
+import { loadIndex, url } from "../data";
 import { content, fill, localePath, type Lang } from "../i18n";
 
 interface Props {
@@ -13,61 +16,68 @@ interface Props {
 const { lang } = Astro.props;
 const c = content(lang);
 const h = c.home;
-const index = loadIndex();
-const levels = index.levels.map((row) => row.level);
-const fresh = newBuildings(levels);
+const levels = loadIndex().levels.map((row) => row.level);
+// an example level near the middle of the early game, whatever levels are built
+const example = levels.reduce((best, n) => (Math.abs(n - 20) < Math.abs(best - 20) ? n : best), levels[0]);
+const features = [
+  { icon: "lucide:map", title: h.mapFeatureTitle, text: h.mapFeatureText },
+  { icon: "lucide:layout-grid", title: h.layoutFeatureTitle, text: h.layoutFeatureText },
+  { icon: "lucide:move", title: h.manualFeatureTitle, text: h.manualFeatureText, badge: h.soon },
+  { icon: "lucide:lightbulb", title: h.tipsFeatureTitle, text: h.tipsFeatureText },
+];
 ---
 
 <Base lang={lang}>
-  <section class="card p-6 sm:p-8">
-    <div class="flex flex-wrap items-center justify-between gap-4">
-      <h1 class="text-3xl sm:text-4xl">
-        <span class="text-gradient">{h.title}</span>
+  <section class="hero-grid" aria-labelledby="hero-title" data-testid="hero">
+    <div>
+      <h1 id="hero-title" class="text-4xl sm:text-5xl">
+        <span class="text-gradient">{h.heroTitle}</span>
       </h1>
-      <div class="flex flex-wrap items-center gap-x-3 gap-y-2">
-        <h2 class="font-display text-lg font-semibold">{h.pickerTitle}</h2>
-        <LevelPicker
-          client:load
-          levels={levels}
-          base={localePath(lang, "levels/")}
-          labels={{ label: c.picker.label, show: c.picker.show }}
-        />
+      <p class="mt-5 text-lg">{h.heroPitch}</p>
+      <div class="mt-7 flex flex-wrap gap-3">
+        <a href={localePath(lang, "editor/")} class="btn btn-primary" data-testid="cta-editor">
+          <Icon name="lucide:pencil-ruler" class="size-4" aria-hidden="true" />
+          {h.ctaEditor}
+        </a>
+        <a href={localePath(lang, "levels/")} class="btn btn-ghost" data-testid="cta-maps">
+          <Icon name="lucide:map" class="size-4" aria-hidden="true" />
+          {h.ctaMaps}
+        </a>
       </div>
     </div>
-    <p class="mt-4">{h.intro}</p>
-    <p class="muted mt-3 text-sm">{h.notPlacedNote}</p>
+    <FarmIllustration class="hero-art" title={h.heroAlt} />
   </section>
 
-  <section class="reveal mt-10" aria-labelledby="all-levels">
-    <h2 id="all-levels" class="section-title text-2xl">
-      {h.allLevels}
+  <section class="card reveal mt-14 p-4 sm:p-6" aria-labelledby="mini-map" data-testid="mini-map">
+    <h2 id="mini-map" class="section-title text-2xl">
+      {h.mapTitle}
     </h2>
-    <ul class="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
-      {index.levels.map((row) => {
-        const added = fresh.get(row.level) ?? [];
-        return (
-          <li>
-            <a href={localePath(lang, `levels/${row.level}/`)} class="tile h-full" data-testid="level-card">
-              <span class="flex items-center justify-between gap-2">
-                <span class="font-display text-lg font-semibold">{fill(c.level.title, { n: row.level })}</span>
-                <Icon name="lucide:arrow-right" class="size-4 shrink-0 text-accent" aria-hidden="true" />
-              </span>
-              <span class="muted mt-1 block text-sm">
-                {fill(h.cardBlocks, { n: row.blocks })} · {fill(h.cardLogin, { n: row.logins_per_day })}
-              </span>
-              {added.length > 0 && (
-                <span class="mt-2 block text-sm">
-                  <Icon name="lucide:sparkles" class="mr-1 inline size-3.5 align-[-2px] text-gold" aria-hidden="true" />
-                  {fill(h.cardNew, { names: added.map(label).join(", ") })}
-                </span>
-              )}
-              {row.blocks_not_placed > 0 && (
-                <span class="badge badge-warn mt-2">{fill(h.cardNotPlaced, { n: row.blocks_not_placed })}</span>
-              )}
-            </a>
-          </li>
-        );
-      })}
+    <p class="mb-4">{fill(h.mapText, { n: example })}</p>
+    <img
+      src={url(`layouts/${example}.svg`)}
+      alt={fill(h.mapAlt, { n: example })}
+      class="mini-map"
+      width="800"
+      height="600"
+      loading="lazy"
+    />
+    <a
+      href={localePath(lang, `levels/${example}/`)}
+      class="mt-4 inline-flex min-h-11 items-center gap-2 text-sm text-accent underline underline-offset-2"
+    >
+      {fill(h.mapLink, { n: example })}
+      <Icon name="lucide:arrow-right" class="size-4" aria-hidden="true" />
+    </a>
+  </section>
+
+  <section class="mt-14" aria-labelledby="features">
+    <h2 id="features" class="section-title text-2xl">
+      {h.featuresTitle}
+    </h2>
+    <ul class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4" data-testid="features">
+      {features.map((f) => (
+        <FeatureCard {...f} />
+      ))}
     </ul>
   </section>
 </Base>

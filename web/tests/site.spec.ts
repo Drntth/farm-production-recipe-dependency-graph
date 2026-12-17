@@ -1,6 +1,7 @@
-// The level pages load from static files only (no Pyodide), show the layout
-// (a pan / zoom farm view; a still map without JavaScript) and the plan on two
-// tabs (never both on one page), the legal footer, and fit a phone screen, in English (site root) and Hungarian (/hu/), light and dark; the
+// The example map pages (/levels/N/) load from static files only (no Pyodide), show the
+// layout (a pan / zoom farm view; a still map without JavaScript), a collapsed suggestion
+// panel and no production plan (v3.0.0), the legal footer, and fit a phone screen, in
+// English (site root) and Hungarian (/hu/), light and dark; the
 // main menu (hamburger on a phone) reaches the "How it works" and "Usage" pages;
 // sections fade in on scroll, except under reduced motion or without JavaScript.
 import { expect, type Page, test } from "@playwright/test";
@@ -8,7 +9,8 @@ import { expect, type Page, test } from "@playwright/test";
 const FAN_POLICY = "https://supercell.com/en/fan-content-policy/";
 const FAN_TEXT = "This material is unofficial and is not endorsed by Supercell.";
 
-async function firstLevel(page: Page, home = "./"): Promise<string> {
+/** The first level card of the example maps list (`levels/` or `hu/levels/`). */
+async function firstLevel(page: Page, home = "levels/"): Promise<string> {
   await page.goto(home);
   const link = page.getByTestId("level-card").first();
   const href = await link.getAttribute("href");
@@ -23,18 +25,12 @@ async function noHorizontalScroll(page: Page) {
   expect(overflow).toBeLessThanOrEqual(0);
 }
 
-test("home page lists the levels", async ({ page }) => {
-  await page.goto("./");
+test("the example maps list links the levels", async ({ page }) => {
+  await page.goto("levels/");
   await expect(page.locator("html")).toHaveAttribute("lang", "en");
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Farm layout and production plan for every level");
-  await expect(page.getByTestId("level-card").first()).toBeVisible();
-  await noHorizontalScroll(page);
-});
-
-test("Hungarian home page", async ({ page }) => {
-  await page.goto("hu/");
+  await expect(page.getByTestId("level-card").first()).toHaveAttribute("href", /\/levels\/\d+\/$/);
+  await page.goto("hu/levels/");
   await expect(page.locator("html")).toHaveAttribute("lang", "hu");
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Farmelrendezés és termelési terv minden szintre");
   await expect(page.getByTestId("level-card").first()).toHaveAttribute("href", /\/hu\/levels\/\d+\/$/);
   await noHorizontalScroll(page);
 });
@@ -42,7 +38,14 @@ test("Hungarian home page", async ({ page }) => {
 test("every page has the Fan Content Policy notice, the data licence, the portfolio link and the versions", async ({
   page,
 }) => {
-  const pages = ["./", await firstLevel(page), "hu/", await firstLevel(page, "hu/"), "how-it-works/", "hu/usage/"];
+  const pages = [
+    "./",
+    await firstLevel(page),
+    "hu/",
+    await firstLevel(page, "hu/levels/"),
+    "how-it-works/",
+    "hu/usage/",
+  ];
   for (const path of pages) {
     await page.goto(path);
     const footer = page.locator("footer");
@@ -55,23 +58,22 @@ test("every page has the Fan Content Policy notice, the data licence, the portfo
   }
 });
 
-for (const home of ["./", "hu/"]) {
-  test(`level page: layout and plan tabs without Pyodide, never both on one page (${home})`, async ({ page }) => {
+for (const home of ["levels/", "hu/levels/"]) {
+  test(`example map: the farm view and a closed suggestion panel, no plan, no Pyodide (${home})`, async ({ page }) => {
     const requests: string[] = [];
     page.on("request", (r) => requests.push(r.url()));
     const href = await firstLevel(page, home);
-    const planSummary = home === "./" ? "Plan summary" : "A terv összefoglalója";
+    const title = home === "levels/" ? "Suggestions" : "Javaslatok";
     await page.goto(href);
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(/^(Level \d+|\d+\. szint)$/);
-    await expect(page.getByTestId("key-figures")).toBeVisible();
-    const tabs = page.getByTestId("tabs").getByRole("link");
-    await expect(tabs).toHaveCount(2);
-    await expect(tabs.first()).toHaveAttribute("aria-current", "page");
-    await expect(page.getByTestId("blocks").locator("li").first()).toBeVisible();
-    await expect(page.getByTestId("plan-brief").locator("dd")).toHaveCount(3);
+    await expect(page.getByTestId("key-figures").locator("dd")).toHaveCount(2);
+    await expect(page.getByTestId("tabs")).toHaveCount(0);
+    await expect(page.getByTestId("plan-brief")).toHaveCount(0);
     await expect(page.getByTestId("login-groups")).toHaveCount(0);
-    await expect(page.getByRole("heading", { name: planSummary })).toHaveCount(0);
+    await expect(page.locator('a[href*="/plan/"]')).toHaveCount(0);
+    await expect(page.getByTestId("blocks").locator("li").first()).toBeVisible();
     await expect(page.getByTestId("next-level")).toHaveAttribute("href", /\/levels\/\d+\/$/);
+    await expect(page.getByTestId("back-to-maps")).toHaveAttribute("href", new RegExp(`/${home}$`));
     const map = page.getByTestId("farm-view");
     await map.scrollIntoViewIfNeeded();
     await expect(map).toBeVisible();
@@ -79,19 +81,21 @@ for (const home of ["./", "hu/"]) {
     const svg = await page.getByTestId("layout-download").getAttribute("href");
     expect(svg).toMatch(/\/layouts\/\d+\.svg$/);
     expect((await page.request.get(svg!)).ok()).toBe(true);
-    await noHorizontalScroll(page);
 
-    await page.getByTestId("plan-brief").getByRole("link").click();
-    await expect(page).toHaveURL(/\/levels\/\d+\/plan\/$/);
-    await expect(tabs.last()).toHaveAttribute("aria-current", "page");
-    await expect(page.getByTestId("login-groups").locator("details").first()).toBeVisible();
-    await expect(page.getByRole("heading", { name: planSummary })).toBeVisible();
-    await expect(page.getByTestId("blocks")).toHaveCount(0);
-    await expect(page.getByTestId("farm-view")).toHaveCount(0);
-    await expect(page.getByTestId("next-level")).toHaveAttribute("href", /\/levels\/\d+\/plan\/$/);
+    // the suggestion panel: below the map, closed, opens with a 44 px summary
+    const panel = page.getByTestId("suggestions");
+    const summary = panel.locator("summary");
+    await summary.scrollIntoViewIfNeeded();
+    expect((await panel.boundingBox())!.y).toBeGreaterThan((await map.boundingBox())!.y);
+    expect(await panel.evaluate((el) => (el as HTMLDetailsElement).open)).toBe(false);
+    await expect(summary).toContainText(title);
+    expect((await summary.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await expect(panel.getByTestId("suggestion-cards")).toBeHidden();
+    await summary.click();
+    await expect(panel).toHaveAttribute("open", "");
+    await expect(panel.getByTestId("suggestion-cards").locator(":scope > li").first()).toBeVisible();
+    await expect(panel.getByTestId("suggest-logins")).toHaveText(/^\d/);
     await noHorizontalScroll(page);
-    await tabs.first().click();
-    await expect(page).toHaveURL(new RegExp(`${href}$`));
 
     expect(requests.filter((u) => /pyodide/i.test(u))).toEqual([]);
     const origins = new Set(requests.map((u) => new URL(u).origin));
@@ -99,16 +103,23 @@ for (const home of ["./", "hu/"]) {
   });
 }
 
+test("the old plan page sends to the example map", async ({ page }) => {
+  const href = await firstLevel(page);
+  await page.goto(`${href}plan/`);
+  await expect(page).toHaveURL(new RegExp(`${href}$`));
+  await expect(page.getByTestId("suggestions")).toBeVisible();
+});
+
 test("level picker opens the chosen level in the page's language", async ({ page }) => {
   for (const [home, show, title] of [
-    ["./", "Show", (n: string) => `Level ${n}`],
-    ["hu/", "Mutasd", (n: string) => `${n}. szint`],
+    ["levels/", "Show", (n: string) => `Level ${n}`],
+    ["hu/levels/", "Mutasd", (n: string) => `${n}. szint`],
   ] as const) {
     await page.goto(home);
     const last = await page.locator("#level-select option").last().getAttribute("value");
     await page.selectOption("#level-select", last!);
     await page.getByRole("button", { name: show }).click();
-    await expect(page).toHaveURL(new RegExp(`${home === "hu/" ? "/hu" : ""}/levels/${last}/$`));
+    await expect(page).toHaveURL(new RegExp(`${home === "hu/levels/" ? "/hu" : ""}/levels/${last}/$`));
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(title(last!));
   }
 });
@@ -121,7 +132,7 @@ test("a level chosen before the picker's script loads is kept", async ({ page })
     await held;
     await route.continue();
   });
-  await page.goto("./", { waitUntil: "domcontentloaded" });
+  await page.goto("levels/", { waitUntil: "domcontentloaded" });
   const last = await page.locator("#level-select option").last().getAttribute("value");
   await page.selectOption("#level-select", last!);
   release();
@@ -131,7 +142,7 @@ test("a level chosen before the picker's script loads is kept", async ({ page })
 });
 
 test("the level switch on a level page opens the chosen and the next level", async ({ page }) => {
-  await page.goto(await firstLevel(page, "hu/"));
+  await page.goto(await firstLevel(page, "hu/levels/"));
   const last = await page.locator("#level-select option").last().getAttribute("value");
   await page.selectOption("#level-select", last!);
   await expect(page).toHaveURL(new RegExp(`/hu/levels/${last}/$`));
@@ -141,43 +152,6 @@ test("the level switch on a level page opens the chosen and the next level", asy
   const heading = await page.getByRole("heading", { level: 1 }).textContent();
   await page.getByRole("link", { name: /^Next level: / }).click();
   await expect(page.getByRole("heading", { level: 1 })).not.toHaveText(heading!);
-});
-
-test("plan tab: summary and login times first, then the login actions per building, collapsed", async ({ page }) => {
-  await page.goto(`${await firstLevel(page)}plan/`);
-  const summary = page.getByTestId("plan-summary");
-  const groups = page.getByTestId("login-groups");
-  const above = await summary.boundingBox();
-  const below = await groups.boundingBox();
-  expect(above!.y).toBeLessThan(below!.y);
-  await expect(summary.getByTestId("login-times").locator("li").first()).toHaveText(/^\d\d:\d\d$/);
-
-  const details = groups.locator("details");
-  expect(await details.count()).toBeGreaterThan(1);
-  expect(await details.evaluateAll((all) => all.filter((d) => (d as HTMLDetailsElement).open).length)).toBe(0);
-  // one group per building: no building twice
-  const ids = await details.evaluateAll((all) => all.map((d) => d.getAttribute("data-group")));
-  expect(new Set(ids).size).toBe(ids.length);
-
-  const machine = groups.locator("details", { has: page.locator(".item") }).first();
-  const items = machine.locator(".item").first();
-  await expect(items).toBeHidden();
-  await machine.locator("summary").click();
-  await expect(machine).toHaveAttribute("open", "");
-  await expect(items).toBeVisible();
-  await machine.locator("summary").press("Enter");
-  await expect(machine).not.toHaveAttribute("open", "");
-  await noHorizontalScroll(page);
-});
-
-test("the level switch stays on the plan tab", async ({ page }) => {
-  await page.goto(`${await firstLevel(page)}plan/`);
-  const last = await page.locator("#level-select option").last().getAttribute("value");
-  await page.selectOption("#level-select", last!);
-  await expect(page).toHaveURL(new RegExp(`/levels/${last}/plan/$`));
-  await expect(page.getByTestId("tabs").getByRole("link").last()).toHaveAttribute("aria-current", "page");
-  await page.locator("a[data-lang-switch]").click();
-  await expect(page).toHaveURL(new RegExp(`/hu/levels/${last}/plan/$`));
 });
 
 async function viewBox(page: Page): Promise<number[]> {
@@ -324,7 +298,7 @@ test("without JavaScript the farm view is a still map with the block cards and a
   await expect(page.getByTestId("farm-controls")).toHaveCount(0);
   await expect(page.getByTestId("blocks").locator("li").first()).toBeVisible();
   await expect(page.getByTestId("layout-download")).toBeVisible();
-  await expect(page.getByTestId("plan-brief")).toHaveCSS("opacity", "1");
+  await expect(page.getByTestId("suggestions")).toHaveCSS("opacity", "1");
   await context.close();
 });
 
@@ -351,18 +325,19 @@ test("a section taller than ten screens shows as soon as its top is in view", as
     style.textContent = "[aria-labelledby=all-levels] { min-height: 30000px; }";
     (document.head ?? document.documentElement).appendChild(style);
   });
-  await page.goto("");
+  await page.goto("levels/");
   const grid = page.locator("section[aria-labelledby=all-levels]");
   await expect(grid).toBeInViewport();
   await expect(grid).toHaveClass(/is-visible/);
 });
 
 test("main menu reaches every page; a phone gets a hamburger", async ({ page, isMobile }) => {
-  for (const [home, how, usage] of [
-    ["./", "How it works", "Usage"],
-    ["hu/", "Hogyan működik", "Használat"],
+  for (const [home, maps, how, usage] of [
+    ["./", "Example maps", "How it works", "Usage"],
+    ["hu/", "Példatérképek", "Hogyan működik", "Használat"],
   ] as const) {
     for (const [name, url] of [
+      [maps, /\/levels\/$/],
       [how, /\/how-it-works\/$/],
       [usage, /\/usage\/$/],
     ] as const) {

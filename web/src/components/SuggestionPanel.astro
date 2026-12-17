@@ -1,0 +1,109 @@
+---
+// The suggestion panel below an example map (v3.0.0 D3, D9): one <details>, closed by
+// default; opened it shows small cards from the level's precomputed plan (the level
+// defaults): logins per day, the login times and a few items to start at the last
+// login. No JavaScript: the browser opens and closes it, with the keyboard too.
+import { Icon } from "astro-icon/components";
+import { label, type Combined } from "../data";
+import { content, fill, hours, number, type Lang } from "../i18n";
+
+interface Props {
+  lang: Lang;
+  schedule: Combined["schedule"];
+}
+/** At most this many task tips: a supplement, not a plan. */
+const MAX_TIPS = 3;
+
+const { lang, schedule: s } = Astro.props;
+const t = content(lang).level;
+const times = s.login_times;
+const span = times.length > 0 ? fill(t.suggestWindow, { first: times[0], last: times[times.length - 1] }) : "";
+const tips = (s.last_login?.items ?? []).slice(0, MAX_TIPS).map((item) => ({
+  name: label(item.recipe_id ?? item.resource_id ?? "?"),
+  where: item.location_id ? label(item.location_id) : "",
+  time: hours(item.hours, lang),
+}));
+---
+
+<details class="card suggestions reveal mt-8" data-testid="suggestions">
+  <summary class="flex cursor-pointer items-center gap-3 px-4 sm:px-6">
+    <Icon name="lucide:lightbulb" class="size-5 shrink-0 text-accent" aria-hidden="true" />
+    <span class="min-w-0 grow">
+      <span class="font-display text-xl font-semibold">{t.suggestions}</span>
+      <span class="muted block text-sm">{t.suggestionsHint}</span>
+    </span>
+    <Icon name="lucide:chevron-down" class="chevron size-5 shrink-0" aria-hidden="true" />
+  </summary>
+  <div class="px-4 pb-4 sm:px-6 sm:pb-6">
+    <ul class="grid gap-3 sm:grid-cols-3" data-testid="suggestion-cards">
+      <li class="tile">
+        <p class="muted flex items-center gap-2 text-sm">
+          <Icon name="lucide:log-in" class="size-4" aria-hidden="true" />
+          {t.loginsPerDay}
+        </p>
+        <p class="font-display text-2xl font-semibold" data-testid="suggest-logins">
+          {number(s.logins_per_day, lang)}
+        </p>
+        {span && <p class="muted text-sm">{span}</p>}
+      </li>
+      {s.last_login && (
+        <li class="tile">
+          <p class="muted flex items-center gap-2 text-sm">
+            <Icon name="lucide:alarm-clock" class="size-4" aria-hidden="true" />
+            {t.suggestLast}
+          </p>
+          <p class="font-display text-2xl font-semibold">
+            <time>{s.last_login.time}</time>
+          </p>
+          <p class="muted text-sm">{t.suggestLastText}</p>
+        </li>
+      )}
+      {tips.length > 0 && (
+        <li class="tile">
+          <p class="muted flex items-center gap-2 text-sm">
+            <Icon name="lucide:list-checks" class="size-4" aria-hidden="true" />
+            {t.suggestTips}
+          </p>
+          <ul class="mt-1 grid gap-1 text-sm" data-testid="suggest-tips">
+            {tips.map((tip) => (
+              <li>
+                <b>{tip.name}</b>
+                {tip.where && <span class="muted"> · {tip.where}</span>}
+                <span class="muted"> · {tip.time}</span>
+              </li>
+            ))}
+          </ul>
+        </li>
+      )}
+    </ul>
+    <p class="muted mt-3 text-sm">{t.suggestNote}</p>
+  </div>
+</details>
+
+<style>
+  .suggestions summary {
+    list-style: none;
+    min-height: 2.75rem; /* 44 CSS px touch target */
+    padding-block: 0.75rem;
+  }
+  .suggestions summary::-webkit-details-marker {
+    display: none;
+  }
+  .suggestions .chevron {
+    color: var(--muted);
+    transition: transform 0.2s;
+  }
+  .suggestions[open] .chevron {
+    transform: rotate(180deg);
+  }
+  .suggestions summary:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: -2px;
+    border-radius: inherit;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .suggestions .chevron {
+      transition: none;
+    }
+  }
+</style>

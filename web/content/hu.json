@@ -13,18 +13,31 @@
     "language": "English version",
     "theme": "Sötét mód be- és kikapcsolása",
     "top": "Vissza a tetejére",
-    "profiles": "Saját farmok"
+    "profiles": "Saját farmok",
+    "home": "Főoldal",
+    "editor": "Szerkesztő",
+    "exampleMaps": "Példatérképek"
   },
   "home": {
-    "title": "Farmelrendezés és termelési terv minden szintre",
-    "intro": "Minden játékosszintre: hová kerüljenek az épületek termelési blokkokban, mi a teendő belépésenként, és mit érdemes gyártani. Az ajánlás olyan játékosnak szól, aki a szinten felül semmit nem vett (szint szerinti alapértékek, mastery nélkül, beállítatlan pajta és siló), és a kezdő farmterületre van elrendezve.",
-    "notPlacedNote": "Nagyjából a 36. szinttől nem fér el minden blokk a kezdő farmterületen; a szintkártyák jelölik ezeket. Hogy mely telkeket érdemes megnyitni, az egy későbbi verzióban jön.",
-    "pickerTitle": "Ugrás egy szintre",
-    "allLevels": "Minden szint",
-    "cardBlocks": "{n} blokk",
-    "cardLogin": "napi {n} belépés",
-    "cardNew": "Új: {names}",
-    "cardNotPlaced": "{n} nem fért el"
+    "heroTitle": "Tervezd meg a Hay Day farmodat térképen",
+    "heroPitch": "Rendezd el a farmodat egy térképen, ahogy neked tetszik: a tervező javasol egy elrendezést, te pedig a sajátoddá teszed.",
+    "ctaEditor": "Megnyitom a szerkesztőt",
+    "ctaMaps": "Példatérképek",
+    "heroAlt": "Rajz egy kis farmról pajtával, sziloval, mezőkkel és egy fával",
+    "mapTitle": "Betekintés egy farmra",
+    "mapText": "A tervező elrendezése a(z) {n}. szintre: termelési blokkok és a köztük futó utak. Minden példatérkép egy szintet mutat.",
+    "mapAlt": "Farmelrendezés a(z) {n}. szintre",
+    "mapLink": "A(z) {n}. szint megnyitása",
+    "featuresTitle": "Mit tehetsz itt",
+    "mapFeatureTitle": "Saját térkép",
+    "mapFeatureText": "Írd le a farmodat egy térképen: a területét, a mezőit és az épületeit.",
+    "layoutFeatureTitle": "Automatikus elrendezés",
+    "layoutFeatureText": "A tervező blokkokba rendezi az épületeket, és elhelyezi őket a térképen.",
+    "manualFeatureTitle": "Rendezd el a magad módján",
+    "manualFeatureText": "Told a blokkokat és az épületeket oda, ahová szeretnéd.",
+    "soon": "Hamarosan (v3.2)",
+    "tipsFeatureTitle": "Javaslatok",
+    "tipsFeatureText": "Néhány nem kötelező tipp a szintedhez, köztük belépési ötletek; addig elrejtve, amíg nem kéred."
   },
   "picker": {
     "label": "Szint",
@@ -37,23 +50,7 @@
     "next": "Következő szint: {n}",
     "keyBlocks": "Blokkok",
     "keyBuildings": "Épületek",
-    "keyLogins": "Belépés naponta",
-    "plan": "A terv összefoglalója",
-    "loginTimes": "Belépések ideje",
-    "dayGap": "Nappal a belépések között",
-    "nightGap": "Éjszakai szünet",
-    "lastLogin": "A nap utolsó belépése ({time}): indítsd a hosszú gyártásokat",
     "loginsPerDay": "Belépés naponta",
-    "productionHours": "Gyártási óra óránként",
-    "fieldsUsed": "Használt mezők",
-    "fieldsOf": "{used} / {owned}",
-    "trees": "Ültetendő fák és bokrok:",
-    "external": "A terven kívül vásárolt vagy fogott áru naponta:",
-    "logins": "Teendők belépésenként",
-    "loginsHint": "Nyiss meg egy épületet, hogy lásd, mi a teendő benne belépésenként.",
-    "everyN": "1 db {n} belépésenként",
-    "slots": "{n} hely",
-    "items": "{n} tétel",
     "layout": "Farmelrendezés",
     "notPlaced": "{n} blokk nem fér el a kezdő farmterületen: {names}. A megnyitandó telkek ajánlása egy későbbi verzióban jön.",
     "layoutAlt": "A {n}. szint farmelrendezése",
@@ -75,26 +72,25 @@
     "flowsIn": "Áru óránként innen:",
     "flowsOut": "Áru óránként ide:",
     "notPlacedDetail": "Ez a blokk nem fér el a kezdő farmterületen.",
-    "upcoming": "A következő {n} szinten jön",
-    "upcomingItem": "{level}. szint: {name} +{count}",
     "nextLevel": "Következő: {n}. szint",
-    "nextLevelText": "Így néz ki a terv és az elrendezés egy szinttel később.",
-    "tabs": "A szint oldalai",
-    "tabLayout": "Elrendezés",
-    "tabPlan": "Termelési terv",
-    "planTitle": "{n}. szint: termelési terv",
-    "planBrief": "A terv röviden",
-    "openPlan": "A termelési terv megnyitása",
+    "nextLevelText": "Így néz ki a mintatérkép egy szinttel később.",
     "mainPath": "Főút",
     "sidePath": "Mellékút",
     "decorationBand": "Díszsáv",
     "designZone": "Díszítési terület",
     "weightedFlow": "Súlyozott áramlási távolság",
-    "weightedFlowHint": "blokkok közötti óránkénti áru × egymástól való távolság (csempe) összege; minél kisebb, annál jobb"
+    "weightedFlowHint": "blokkok közötti óránkénti áru × egymástól való távolság (csempe) összege; minél kisebb, annál jobb",
+    "suggestions": "Javaslatok",
+    "suggestionsHint": "Néhány belépési és teendőtipp ehhez a szinthez. Nyisd ki a megtekintéshez.",
+    "suggestWindow": "{first} és {last} között",
+    "suggestLast": "A nap utolsó belépése",
+    "suggestLastText": "Ekkor indítsd a hosszú termékeket: éjszaka elkészülnek.",
+    "suggestTips": "Indítsd az utolsó belépéskor",
+    "suggestNote": "A szint alapértékeire számolva. A teljes termelési terv a parancssori eszközben marad."
   },
   "profiles": {
     "title": "Saját farmok",
-    "intro": "Írd le a saját farmodat, és megkapod a termelési tervét. Minden érték a szint alapértékéből indul: csak azt írd át, ami a farmodon más. A farmok ebben a böngészőben maradnak; biztonsági mentésnek exportáld őket JSON-ba.",
+    "intro": "Írd le a saját farmodat az elrendezéshez: a szintet, a birtokolt épületeket és a földjeidet. Minden érték a szint alapértékéből indul: csak azt írd át, ami a farmodon más. A farmok ebben a böngészőben maradnak; biztonsági mentésnek exportáld őket JSON-ba.",
     "list": "Farmprofilok",
     "empty": "Még nincs farmprofil. Hozz létre egyet lent.",
     "newTitle": "Új farmprofil",
@@ -110,18 +106,13 @@
     "remove": "Törlés",
     "confirmRemove": "Törlöd a(z) „{name}” farmprofilt? Ha meg akarod tartani, előbb exportáld.",
     "importError": "Az import nem sikerült: {error}",
-    "storage": "Tárolók, földek, horgászat",
     "barn": "Pajta kapacitása",
     "silo": "Siló kapacitása",
     "fields": "Földek száma",
     "fishing": "Megnyitott horgászhelyek",
     "notSet": "nincs megadva",
     "recommended": "a tervező adja",
-    "loginWindow": "Napi belépések",
-    "start": "Első belépés",
-    "end": "Utolsó belépés",
     "logins": "Belépések naponta",
-    "suggested": "a tervező adja",
     "groups": {
       "production": "Termelő épületek",
       "animal": "Állatok",
@@ -136,20 +127,12 @@
       "animals": "Állatok",
       "beehives": "Kaptárak"
     },
-    "calculate": "Terv számítása",
-    "calculating": "Számolás…",
     "loading": "A tervező betöltése ({stage}): első alkalommal kb. 25 MB letöltés.",
     "stages": {
       "runtime": "Python",
       "packages": "csomagok",
       "core": "tervező"
     },
-    "timing": "Tervező betöltve {load} mp alatt, terv {plan} mp alatt.",
-    "planFor": "{name} terve",
-    "stale": "A farmprofil változott a terv óta: számold újra.",
-    "layout": "Elrendezés",
-    "layoutOf": "Elrendezés: {name}",
-    "warnings": "A tervező megjegyzései",
     "notes": {
       "storageNotSet": "{storage} nincs megadva: a terv nem számol a tárolóhellyel.",
       "fieldsOver": "{value} föld van megadva, de a {level}. szinten csak {max} érhető el.",
@@ -162,7 +145,6 @@
       "unknownLocation": "{location}: ismeretlen épület, kihagyva.",
       "siloFull": "A fák és bokrok termése belépésenként {fixed} silóhelyet foglal, több mint a termelésre szánt {room}."
     },
-    "error": "A terv nem sikerült: {error}",
     "levelDefault": "szint alapértéke ({value})",
     "importRefused": "A fájl nem lett importálva, semmi nem lett mentve. Hibás értékek:",
     "validation": {
@@ -170,15 +152,14 @@
       "range": "{min} és {max} között",
       "max": "Legfeljebb {max} a(z) {level}. szinten",
       "min": "Legalább {min}",
-      "step": "{step}-esével ({min}, {next}, …)",
       "summary": "{n} mező hibás"
     },
     "legend": {
       "title": "Jelmagyarázat",
       "empty": "Az üres mező jelentése:",
       "levelDefault": "szürke szám: a szint alapértéke",
-      "recommended": "„a tervező adja”: a tervező számolja ki (földek, fák, bokrok, belépések)",
-      "notSet": "„nincs megadva”: nincs korlát; pajta és siló nélkül a terv nem számol a tárolóhellyel"
+      "recommended": "„a tervező adja”: az elrendezés-tervező számolja ki (fák, bokrok)",
+      "notSet": "„nincs megadva”: nincs korlát"
     },
     "concepts": {
       "copies": {
@@ -186,45 +167,10 @@
         "name": "Darab",
         "help": "Hány darabot birtokolsz: épületből vagy állattartóból, illetve ültetett fából vagy bokorból."
       },
-      "slots": {
-        "keyword": "Helyek",
-        "name": "Helyek",
-        "help": "Egy épület egy darabjának termelési helyei: 1-től a maximumig."
-      },
-      "stars": {
-        "keyword": "Csillagok",
-        "name": "Mesterségcsillagok",
-        "help": "Az épület mesterségcsillagai, 0 és 3 között."
-      },
-      "animals": {
-        "keyword": "Állatok",
-        "name": "Állatok",
-        "help": "A tartott állatok, legfeljebb a darabok által adott helyek."
-      },
-      "beehives": {
-        "keyword": "Kaptárak",
-        "name": "Kaptárak",
-        "help": "A méhfa kaptárai, 1 és 4 között."
-      },
       "fields": {
         "keyword": "Földek",
         "name": "Földek száma",
         "help": "A birtokolt földek száma; a szint adja a maximumot."
-      },
-      "fishing": {
-        "keyword": "Horgászhelyek",
-        "name": "Horgászhelyek, megnyitva",
-        "help": "A megnyitott horgászhelyek, 0 és 15 között."
-      },
-      "logins": {
-        "keyword": "Belépések",
-        "name": "Belépések naponta",
-        "help": "Napi belépések a belépési ablakon belül, 1 és 24 között. Üresen a tervező adja."
-      },
-      "loginWindow": {
-        "keyword": "Napi belépések",
-        "name": "Belépési ablak",
-        "help": "Az első és az utolsó belépés; a tervező ebbe az ablakba osztja a belépéseket."
       },
       "export": {
         "keyword": "Export",
@@ -240,13 +186,10 @@
         "keyword": "Hibás",
         "name": "Hibás érték",
         "help": "A szabályon kívüli érték; nem mentődik el."
-      },
-      "loading": {
-        "keyword": "Betöltés",
-        "name": "A tervező betöltése",
-        "help": "A tervező töltődik (csak első alkalommal)."
       }
-    }
+    },
+    "editor": "Megnyitás a szerkesztőben",
+    "editorOf": "{name}: megnyitás a szerkesztőben"
   },
   "actions": {
     "collect": "Begyűjtés",
@@ -267,28 +210,29 @@
   },
   "how": {
     "title": "Hogyan működik",
-    "intro": "Az oldal négy lépésben készül nyilvános játékadatokból. Ugyanezek a lépések a saját gépeden, a saját farmoddal is lefutnak.",
-    "graphTitle": "Gráf",
-    "graphText": "A Hay Day Wiki helyszíneiből, áruiból és receptjeiből súlyozott irányított gráf lesz: mire van szüksége egy épületnek, és hová mennek az áruk.",
+    "intro": "A farmelrendezés négy lépésből áll. Nyilvános játékadatokból készül, és ugyanezek a lépések a saját farmodon is működnek.",
+    "mapTitle": "Térkép",
+    "mapText": "A farmterület térképéről indulsz. A példatérképek a kezdő farmterületet használják; a szerkesztőben a sajátodat írod le.",
     "blocksTitle": "Blokkok",
     "blocksText": "A sok árut cserélő épületek egy horgonyépület köré szervezett, névvel ellátott termelési blokkot alkotnak, saját mezőkkel a felhasznált növényekhez.",
-    "layoutTitle": "Elrendezés",
-    "layoutText": "A blokkok a farmterületre kerülnek, a legerősebb áruforgalmúak egymás mellé, és utak kötik össze őket a pajtával és a silóval.",
-    "planTitle": "Terv",
-    "planText": "Egy lineáris program választja ki, mit gyárts a szint épületeivel, helyeivel és mezőivel, és belépésenkénti teendőkké alakítja.",
+    "layoutTitle": "Automatikus elrendezés",
+    "layoutText": "A blokkok a térképre kerülnek, a legerősebb áruforgalmúak egymás mellé, és utak kötik össze őket a pajtával és a silóval.",
+    "manualTitle": "Kézi elrendezés",
+    "manualText": "Ezután te magad mozgatod a blokkokat és az épületeket oda, ahová szeretnéd. Hamarosan (v3.2).",
+    "planNote": "Nem kötelező: az oldal minden szinthez néhány belépési és teendő-javaslatot is mutat ugyanezekből az adatokból. Az elrendezés sosem függ tőlük.",
     "more": "Minden eszköz részletesen (angolul):",
     "docs": "eszközdokumentáció"
   },
   "usage": {
     "title": "Használat",
-    "intro": "A webalkalmazás minden szint tervét mutatja, a saját farmjaidat pedig ebben a böngészőben tárolja. A parancssori eszközök ugyanezeket a terveket számolják ki a saját gépeden.",
+    "intro": "A webalkalmazásban térképen tervezheted meg a farmelrendezésedet. A parancssori eszközök ugyanezt végzik a saját gépeden.",
     "webTitle": "Webalkalmazás",
-    "levelsTitle": "Szintoldalak",
-    "levelsText": "Minden szint farmelrendezése és termelési terve: a blokkok, a naponkénti bejelentkezések száma és az, hogy mit kell tenni minden bejelentkezéskor.",
-    "levelsLink": "Minden szint",
-    "farmsTitle": "Saját farmok",
-    "farmsText": "Írd le a saját farmodat: a szintjét, az épületeit és a slotjait. Minden farmnak saját terve van; a farmok csak ebben a böngészőben tárolódnak.",
-    "farmsLink": "Saját farmok megnyitása",
+    "editorTitle": "Szerkesztő",
+    "editorText": "A saját farmod: írd le a térképét, aztán a tervező elrendezi. A farmjaid csak ebben a böngészőben tárolódnak.",
+    "editorLink": "A szerkesztő megnyitása",
+    "mapsTitle": "Példatérképek",
+    "mapsText": "Farmelrendezés minden szintre, a blokkokkal és az új épületekkel. A térkép alatti összecsukott panel néhány javaslatot tartalmaz.",
+    "mapsLink": "Minden példatérkép",
     "exportTitle": "Export: a mentés",
     "exportText": "A böngésző törölheti az oldalhoz tárolt adatokat. Módosítás után exportáld a farmjaidat fájlba, őrizd meg a fájlt, és importálással állíthatod vissza a farmot.",
     "iosTitle": "iPhone és iPad: hozzáadás a főképernyőhöz",
@@ -327,18 +271,47 @@
   },
   "farmLayout": {
     "title": "Farm elrendezése",
-    "intro": "Ennek a farmnak az elrendezése a térképén: termelőblokkok, utak és díszítések. A termelési terv a Saját farmok oldalon van.",
     "back": "Vissza a Saját farmokhoz",
     "calculating": "Az elrendezés számolása…",
-    "noId": "Nincs farm kiválasztva. Nyiss meg egyet a Saját farmok oldalon.",
-    "unknownId": "Ez a farmprofil nincs ebben a böngészőben. Nyiss meg egyet a Saját farmok oldalon, vagy importáld a fájlját ott.",
+    "recalculating": "Az elrendezés újraszámolása…",
     "invalid": "Ennek a farmprofilnak hibás értékei vannak, ezért nem készül elrendezés. Javítsd őket a Saját farmok oldalon:",
     "error": "Az elrendezést nem sikerült kiszámolni: {error}",
     "mapAlt": "{name} elrendezése",
     "summary": "Összefoglaló",
     "blocks": "Blokkok",
     "notPlaced": "Nem elhelyezett blokkok",
-    "logins": "Belépések naponta",
-    "notes": "Megjegyzések ({n})"
+    "notes": "Megjegyzések ({n})",
+    "moved": "A farm elrendezése mostantól a szerkesztő része.",
+    "openEditor": "A szerkesztő megnyitása"
+  },
+  "editor": {
+    "title": "Farmszerkesztő",
+    "intro": "A saját farmod a térképén: parcellákat oldhatsz fel vagy zárhatsz le, és az elrendezés azonnal követi. Minden ebben a böngészőben marad.",
+    "picker": "Farmprofil",
+    "manage": "Farmprofilok kezelése",
+    "loading": "A farmprofilok betöltése…",
+    "none": "Ebben a böngészőben még nincs farmprofil. Előbb hozz létre egyet, aztán gyere vissza ide a térképét szerkeszteni.",
+    "create": "Farmprofil létrehozása",
+    "unknownId": "Ez a farmprofil nincs ebben a böngészőben. Válassz egy másikat, vagy importáld a fájlját a farmprofilok oldalán.",
+    "plots": "Parcellák",
+    "plotsHint": "Kattints egy parcellára, vagy menj rá a Tab billentyűvel és nyomj Entert vagy szóközt, hogy feloldd vagy lezárd. A kezdő terület mindig fel van oldva.",
+    "unlockedCount": "Feloldott parcellák",
+    "lockedPlot": "Lezárt parcella",
+    "unlockedPlot": "Feloldott parcella",
+    "basePlot": "Kezdő terület",
+    "plotSwitch": "{plot} parcella feloldva",
+    "unlockedNow": "{plot} parcella feloldva és mentve.",
+    "lockedNow": "{plot} parcella lezárva és mentve.",
+    "saveError": "A változást nem sikerült menteni: {error}"
+  },
+  "levelsList": {
+    "title": "Példatérképek",
+    "intro": "Farmelrendezés minden játékosszintre: a termelési blokkok és az egyes szintek új épületei. Nyiss meg egyet, és fedezd fel a térképét.",
+    "notPlacedNote": "Nagyjából a 36. szinttől nem fér el minden blokk a kezdő farmterületen; a kártyák jelölik ezeket.",
+    "pickerTitle": "Ugrás egy szintre",
+    "allLevels": "Minden szint",
+    "cardBlocks": "{n} blokk",
+    "cardNew": "Új: {names}",
+    "cardNotPlaced": "{n} nem fért el"
   }
 }

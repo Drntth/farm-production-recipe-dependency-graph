@@ -5,11 +5,9 @@ import {
   importJson,
   migrate,
   newFarmProfile,
-  loginWindow,
   setLevel,
   setLocationValue,
   setName,
-  setLoginWindow,
   setPlayerValue,
 } from "./profile";
 import { SCHEMA_VERSIONS } from "./types";
@@ -143,28 +141,5 @@ describe("export and import", () => {
   it("throws clear errors on bad text", () => {
     expect(() => importJson("not json")).toThrow(/not valid JSON/);
     expect(() => importJson("{}")).toThrow(/player/);
-  });
-});
-
-describe("setLoginWindow", () => {
-  it("sets and clears login window values, dropping empty parts", () => {
-    const base = newFarmProfile("A", 30);
-    const set = setLoginWindow(setLoginWindow(base, "start", "08:00"), "logins", 4);
-    expect(set.planner).toEqual({
-      schema_version: SCHEMA_VERSIONS.planner,
-      production: { login_window: { start: "08:00", logins: 4 } },
-    });
-    expect(loginWindow(set)).toEqual({ start: "08:00", logins: 4 });
-    const cleared = setLoginWindow(setLoginWindow(set, "start", null), "logins", "");
-    expect(cleared.planner).toEqual({ schema_version: SCHEMA_VERSIONS.planner });
-    expect(base.planner).toEqual({ schema_version: SCHEMA_VERSIONS.planner });
-  });
-
-  it("keeps the other planner settings", () => {
-    const base = newFarmProfile("A", 30);
-    base.planner = { schema_version: SCHEMA_VERSIONS.planner, production: { storage_share: 0.4 } };
-    const set = setLoginWindow(base, "end", "22:00");
-    expect(set.planner.production).toEqual({ storage_share: 0.4, login_window: { end: "22:00" } });
-    expect(setLoginWindow(set, "end", null).planner.production).toEqual({ storage_share: 0.4 });
   });
 });

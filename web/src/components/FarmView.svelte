@@ -9,6 +9,7 @@
   // the game and `src/layout/render_svg.py`: x runs ↘, y runs ↙; a tile is 2 × 1 units.
   import { untrack } from "svelte";
   import type { Block, FlowLink, LayoutBlock, LayoutDesign, MapView } from "../data";
+  import { plotAt, plotShape, unitsToTile, type PlotView } from "../editor/core";
 
   interface Labels {
     map: string;
@@ -36,6 +37,12 @@
     designZone?: string;
     weightedFlow?: string;
     weightedFlowHint?: string;
+    // editor only (optional: needed when `plots` are given)
+    lockedPlot?: string;
+    unlockedPlot?: string;
+    basePlot?: string;
+    /** accessible name of a plot switch, `{plot}` = its name */
+    plotSwitch?: string;
   }
   interface Props {
     map: MapView;
@@ -53,6 +60,10 @@
     designZones?: [number, number, number, number][];
     /** sum of goods per hour × tiles apart; shown only when a number */
     weightedFlowDistance?: number | null;
+    /** plots drawn on the map (the editor); none: the level pages */
+    plots?: PlotView[];
+    /** set: a click on a plot (not on a block) or Enter / Space on a focused plot calls it */
+    onPlotToggle?: (id: string) => void;
   }
   let {
     map,
@@ -64,7 +75,10 @@
     design = null,
     designZones = [],
     weightedFlowDistance = null,
+    plots = [],
+    onPlotToggle,
   }: Props = $props();
+  const uid = $props.id();
 
   // colours of the design layer, as in render_svg.py
   const PATH_COLOUR = "#C8A165";
@@ -213,7 +227,7 @@
   // pointers: one drags, two pinch (distance → zoom, midpoint → pan)
   const pointers = new Map<number, { x: number; y: number }>();
   // a press that did not move (more than a few pixels) selects the block under it
-  let press: { id: string | null; x: number; y: number; moved: boolean } | null = null;
+  let press: { id: string | null; plot: string | null; x: number; y: number; moved: boolean } | null = null;
   function spread() {
     const [a, b] = [...pointers.values()];
     return { d: Math.hypot(a.x - b.x, a.y - b.y), mx: (a.x + b.x) / 2, my: (a.y + b.y) / 2 };
@@ -227,10 +241,10 @@
     }
     pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
     const target = (e.target as Element).closest?.("[data-block]");
-    press =
-      pointers.size === 1
-        ? { id: target?.getAttribute("data-block") ?? null, x: e.clientX, y: e.clientY, moved: false }
-        : null;
+    const id = target?.getAttribute("data-block") ?? null;
+    // a press beside every block may toggle the plot under it (the editor)
+    const plot = id === null ? plotUnder(e.clientX, e.clientY) : null;
+    press = pointers.size === 1 ? { id, plot, x: e.clientX, y: e.clientY, moved: false } : null;
   }
   function move(e: PointerEvent) {
     const last = pointers.get(e.pointerId);
@@ -250,8 +264,44 @@
   }
   function up(e: PointerEvent) {
     const was = pointers.delete(e.pointerId);
-    if (was && e.type === "pointerup" && pointers.size === 0 && press?.id && !press.moved) select(press.id);
+    if (was && e.type === "pointerup" && pointers.size === 0 && press && !press.moved) {
+      if (press.id) select(press.id);
+      else if (press.plot) onPlotToggle?.(press.plot);
+    }
     if (pointers.size === 0) press = null;
+  }
+
+  // ---- plots (the editor): drawn under the design layer and the blocks
+  const plotShapes = $derived(
+    plots.map((p) => {
+      const shape = plotShape({ id: p.id, section: "", number: null, cells: p.cells });
+      return { ...p, cells: shape.cells, outline: shape.outline, bbox: shape.bbox };
+    }),
+  );
+  const togglable = $derived(onPlotToggle ? plotShapes.filter((p) => !p.base) : []);
+  const plotSwitch = (name: string) => fill(labels.plotSwitch ?? "{plot}", { plot: name });
+
+  /** The togglable plot under a screen point, by the core's hit test on its tile; null if none. */
+  function plotUnder(clientX: number, clientY: number): string | null {
+    const svg = box?.querySelector("svg");
+    const ctm = svg?.getScreenCTM();
+    if (!svg || !ctm || togglable.length === 0) return null;
+    const p = new DOMPoint(clientX, clientY).matrixTransform(ctm.inverse());
+    const [tx, ty] = unitsToTile(p.x, p.y);
+    return plotAt(togglable, tx, ty)?.id ?? null;
+  }
+  function plotKey(e: KeyboardEvent, id: string) {
+    if (e.key !== "Enter" && e.key !== " ") return;
+    e.preventDefault();
+    e.stopPropagation();
+    onPlotToggle?.(id);
+  }
+  /** A plot focused by the keyboard comes into view when it is outside it. */
+  function showPlot([x, y, w, h]: [number, number, number, number]) {
+    const b = bounds([x, y, w, h]);
+    const v = view;
+    if (b.x >= v.x && b.y >= v.y && b.x + b.w <= v.x + v.w && b.y + b.h <= v.y + v.h) return;
+    view = fit(bounds([x - PAD, y - PAD, w + 2 * PAD, h + 2 * PAD]));
   }
 
   function key(e: KeyboardEvent) {
@@ -319,7 +369,7 @@
       <svg
         {viewBox}
         class="block h-full w-full"
-        role="img"
+        role={togglable.length > 0 ? "group" : "img"}
         aria-label={labels.map}
         data-testid="farm-view"
         font-family="inherit"
@@ -331,6 +381,42 @@
         {#each map.farm_outline as [x1, y1, x2, y2], i (i)}
           <line class="fv-outline" x1={x1 - y1} y1={(x1 + y1) / 2} x2={x2 - y2} y2={(x2 + y2) / 2} />
         {/each}
+        {#if plotShapes.length > 0}
+          <!-- plots: locked ones hatched (not only a colour), every outline dashed -->
+          <defs>
+            <pattern id="{uid}-hatch" width="1" height="1" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+              <line class="fv-hatch" x1="0" y1="0" x2="0" y2="1" />
+            </pattern>
+          </defs>
+          {#each plotShapes as p (p.id)}
+            {@const active = !!onPlotToggle && !p.base}
+            <g
+              class="fv-plot"
+              class:fv-locked={!p.unlocked}
+              class:fv-active={active}
+              data-plot={p.id}
+              data-unlocked={p.unlocked}
+              role={active ? "switch" : undefined}
+              aria-checked={active ? p.unlocked : undefined}
+              aria-label={active ? plotSwitch(p.name) : undefined}
+              tabindex={active ? 0 : undefined}
+              onkeydown={active ? (e) => plotKey(e, p.id) : undefined}
+              onfocus={active ? () => showPlot(p.bbox) : undefined}
+            >
+              <title>{p.name}: {p.base ? labels.basePlot : p.unlocked ? labels.unlockedPlot : labels.lockedPlot}</title>
+              {#each p.cells as r, i (i)}
+                <polygon
+                  class="fv-plot-fill"
+                  points={diamond(r)}
+                  fill={p.unlocked ? "transparent" : `url(#${uid}-hatch)`}
+                />
+              {/each}
+              {#each p.outline as [[x1, y1], [x2, y2]], i (i)}
+                <line class="fv-plot-edge" x1={x1 - y1} y1={(x1 + y1) / 2} x2={x2 - y2} y2={(x2 + y2) / 2} />
+              {/each}
+            </g>
+          {/each}
+        {/if}
         <!-- design layer: under the items and frames, above the usable area; no pointer events -->
         {#each designZones as r, i (i)}
           <polygon
@@ -434,6 +520,24 @@
     {/if}
   </div>
   <p id="farm-view-hint" class="muted mt-2 text-sm">{labels.hint}</p>
+
+  {#if plotShapes.length > 0}
+    <ul class="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm" data-testid="plot-legend">
+      <li class="flex items-center gap-2">
+        <svg class="fv-key" viewBox="0 0 12 12" aria-hidden="true"
+          ><rect width="12" height="12" class="fv-key-locked" /><path
+            d="M0 12L12 0M-3 3L3 -3M9 15L15 9"
+            class="fv-key-hatch"
+          /></svg
+        >{labels.lockedPlot ?? ""}
+      </li>
+      <li class="flex items-center gap-2">
+        <svg class="fv-key" viewBox="0 0 12 12" aria-hidden="true"
+          ><rect x="1" y="1" width="10" height="10" class="fv-key-unlocked" /></svg
+        >{labels.unlockedPlot ?? ""}
+      </li>
+    </ul>
+  {/if}
 
   {#if design}
     <ul class="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm" aria-label={labels.map} data-testid="design-legend">
@@ -693,6 +797,50 @@
   }
   .fv-design {
     pointer-events: none;
+  }
+  .fv-plot-fill {
+    stroke: none;
+  }
+  .fv-plot.fv-locked .fv-plot-fill {
+    opacity: 0.55;
+  }
+  svg :global(line.fv-hatch) {
+    vector-effect: none;
+    stroke: var(--muted);
+    stroke-width: 0.2;
+  }
+  .fv-key-hatch {
+    stroke: var(--muted);
+    stroke-width: 1.5;
+  }
+  .fv-plot-edge {
+    stroke: var(--muted);
+    stroke-width: 1px;
+    stroke-dasharray: 3 2;
+  }
+  .fv-plot.fv-active {
+    cursor: pointer;
+  }
+  .fv-plot.fv-active:hover .fv-plot-edge,
+  .fv-plot.fv-active:focus-visible .fv-plot-edge {
+    stroke: var(--accent);
+    stroke-width: 3px;
+    stroke-dasharray: none;
+  }
+  .fv-plot:focus {
+    outline: none;
+  }
+  .fv-plot.fv-active:focus-visible .fv-plot-fill {
+    fill: color-mix(in srgb, var(--accent) 25%, transparent);
+  }
+  .fv-key-locked {
+    fill: var(--surface);
+    stroke: var(--muted);
+  }
+  .fv-key-unlocked {
+    fill: color-mix(in srgb, var(--grass) 55%, var(--surface));
+    stroke: var(--muted);
+    stroke-dasharray: 3 2;
   }
   .fv-key {
     display: inline-block;

@@ -1,5 +1,5 @@
 ---
-// "Usage": the web app first (level pages, My farms, export as the backup, the iOS home-screen
+// "Usage": the web app first (editor, example maps, export as the backup, the iOS home-screen
 // help), the command-line tools in a closed section. Details stay in the repository docs.
 import { Icon } from "astro-icon/components";
 import Base from "../layouts/Base.astro";
@@ -15,18 +15,18 @@ const REPO = "https://github.com/Drntth/farm-production-recipe-dependency-graph"
 const DOCS = `${REPO}/blob/main/docs`;
 const webCards = [
   {
-    icon: "lucide:layout-grid",
-    title: t.levelsTitle,
-    text: t.levelsText,
-    href: localePath(lang, "/"),
-    link: t.levelsLink,
+    icon: "lucide:pencil-ruler",
+    title: t.editorTitle,
+    text: t.editorText,
+    href: localePath(lang, "editor/"),
+    link: t.editorLink,
   },
   {
-    icon: "lucide:tractor",
-    title: t.farmsTitle,
-    text: t.farmsText,
-    href: localePath(lang, "profiles/"),
-    link: t.farmsLink,
+    icon: "lucide:map",
+    title: t.mapsTitle,
+    text: t.mapsText,
+    href: localePath(lang, "levels/"),
+    link: t.mapsLink,
   },
   { icon: "lucide:download", title: t.exportTitle, text: t.exportText, href: undefined, link: undefined },
 ];

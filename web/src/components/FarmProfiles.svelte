@@ -1,28 +1,25 @@
 <script lang="ts">
-  // Farm profiles in the browser: a list kept in IndexedDB, a form that follows the
-  // level (an empty field = the level default, shown as the placeholder), JSON
-  // export / import, and the production plan of the active profile from the
-  // Pyodide worker (loaded on the first calculation). Every value is checked by
-  // the profile check (src/profiles/check.ts): an invalid one is not stored.
+  // Farm profiles in the browser: a list kept in IndexedDB, a form with only what the
+  // layout needs (level, building copies, fields; v3.0.0 D5) that follows the level (an
+  // empty field = the level default, shown as the placeholder), JSON export / import,
+  // and a link per profile to the editor. Every shown value is checked by the profile
+  // check (src/profiles/check.ts): an invalid one is not stored. Other keys of an
+  // imported profile (slots, mastery, storage, login window, ...) stay in the stored
+  // JSON untouched; the form neither shows nor checks them.
   import { onMount } from "svelte";
-  import type { Combined } from "../data";
-  import { content, fill, localePath, number, type Lang } from "../i18n";
+  import { content, fill, localePath, type Lang } from "../i18n";
   import { url } from "../paths";
-  import PlanView from "./PlanView.svelte";
   import Icon from "./Icon.svelte";
   import ItemDrawing from "./ItemDrawing.svelte";
   import type { IconName } from "./icon-data";
   import {
     exportJson,
     importJson,
-    loginWindow,
     newFarmProfile,
     setLevel,
     setLocationValue,
-    setLoginWindow,
     setName,
     setPlayerValue,
-    type LoginWindowField,
   } from "../profiles/profile";
   import {
     checkProfile,
@@ -35,9 +32,7 @@
   } from "../profiles/check";
   import { createProfileStore, requestPersist, type StoredProfile } from "../profiles/store";
   import { lastExportAgo, needsReminder } from "../profiles/backup";
-  import type { FarmProfile, LocationProgress, PlayerNumberField } from "../profiles/types";
-  import { translateWarning } from "../profiles/warnings";
-  import { loadTime, onProgress, planFarmProfile, type Progress } from "../worker/client";
+  import type { FarmProfile, LocationProgress } from "../profiles/types";
 
   interface Props {
     lang: Lang;
@@ -52,96 +47,26 @@
     locations: Record<string, { name: string; type: string; animal_capacity?: number; max_slots?: number }>;
     levels: Record<string, { fields_owned?: number | null; locations: Record<string, LocationProgress> }>;
   }
-  interface PlanState {
-    schedule: Combined["schedule"];
-    warnings: string[];
-    /** the exported profile the plan was made from, to tell a stale plan */
-    from: string;
-    loadSeconds: number | null;
-    planSeconds: number;
-  }
-  /** One location card: the fields the level has for it. */
+  /** One location card: the copies the level has for it. */
   interface Row {
     id: string;
     name: string;
-    fields: Field[];
     values: LocationProgress;
   }
 
   const GROUPS = ["production", "animal", "tree", "bush", "other"] as const;
-  const FIELDS = ["owned", "slots", "mastery_stars", "animals", "beehives"] as const;
-  /** Slots up to this many values are a dropdown, more (several copies) a whole number (ui-design.md). */
-  const SLOT_CHOICES = 10;
-  type Field = (typeof FIELDS)[number];
   /** The keyword of a field or action; the texts are in profiles.concepts. */
-  type Concept =
-    | "copies"
-    | "slots"
-    | "stars"
-    | "animals"
-    | "beehives"
-    | "fields"
-    | "fishing"
-    | "logins"
-    | "loginWindow"
-    | "export"
-    | "import"
-    | "invalid"
-    | "loading";
+  type Concept = "copies" | "fields" | "export" | "import" | "invalid";
   /** Concept icons of docs/ui-design.md. */
   const ICONS: Record<Concept, IconName> = {
     copies: "copy",
-    slots: "list-ordered",
-    stars: "star",
-    animals: "paw-print",
-    beehives: "hexagon",
     fields: "wheat",
-    fishing: "fishing-hook",
-    logins: "log-in",
-    loginWindow: "alarm-clock",
     export: "download",
     import: "upload",
     invalid: "circle-alert",
-    loading: "loader-circle",
   };
-  const FIELD_CONCEPT: Record<Field, Concept> = {
-    owned: "copies",
-    slots: "slots",
-    mastery_stars: "stars",
-    animals: "animals",
-    beehives: "beehives",
-  };
-  /** Storage fields with a concept icon, and the item drawing printed next to their label. */
-  const STORAGE_CONCEPT: Partial<Record<PlayerNumberField, Concept>> = {
-    fields_owned: "fields",
-    fishing_spots_unlocked: "fishing",
-  };
-  const STORAGE_DRAWING: Partial<Record<PlayerNumberField, string>> = {
-    barn_capacity: "barn",
-    silo_capacity: "silo",
-    fishing_spots_unlocked: "fishing_spot",
-  };
-  const LEGEND_CONCEPTS: Concept[] = [
-    "copies",
-    "slots",
-    "stars",
-    "animals",
-    "beehives",
-    "fields",
-    "fishing",
-    "logins",
-    "loginWindow",
-    "export",
-    "import",
-    "invalid",
-    "loading",
-  ];
-  const PLAYER_FIELDS: [PlayerNumberField, "barn" | "silo" | "fields" | "fishing"][] = [
-    ["barn_capacity", "barn"],
-    ["silo_capacity", "silo"],
-    ["fields_owned", "fields"],
-    ["fishing_spots_unlocked", "fishing"],
-  ];
+  const LEGEND_CONCEPTS: Concept[] = ["copies", "fields", "export", "import", "invalid"];
+  const FIELDS_PATH = "player.fields_owned";
 
   const store = createProfileStore();
   let defaults = $state<Defaults | null>(null);
@@ -158,10 +83,6 @@
   let newName = $state("");
   let newLevel = $state("");
   let newLevelError = $state<FieldError | null>(null);
-  let plans = $state<Record<string, PlanState>>({});
-  let busy = $state(false);
-  let progress = $state<Progress | null>(null);
-  let workerLoaded = false;
 
   const maxLevel = $derived(defaults ? Math.max(...Object.keys(defaults.levels).map(Number)) : 1);
   const active = $derived(records.find((r) => r.id === activeId));
@@ -175,23 +96,18 @@
       group,
       rows: all
         .filter(([id]) => (defaults!.locations[id]?.type ?? "other") === group)
-        .map(([id, values]): Row => ({
-          id,
-          name: defaults!.locations[id]?.name ?? id,
-          fields: FIELDS.filter((f) => f in values),
-          values,
-        })),
+        // only the locations with copies: the layout places buildings, not slots or animals
+        .filter(([, values]) => "owned" in values)
+        .map(([id, values]): Row => ({ id, name: defaults!.locations[id]?.name ?? id, values })),
     })).filter((g) => g.rows.length > 0);
   });
-  const plan = $derived(activeId ? plans[activeId] : undefined);
-  const stale = $derived(!!plan && !!profile && plan.from !== exportJson(profile));
   /** every invalid value: the stored profile's, and the typed ones that are not stored */
   const errors = $derived.by(() => {
     const out: Record<string, FieldError> = {};
     if (!defaults || !profile) return out;
     for (const error of checkProfile(profile, defaults)) out[error.path] = error;
     for (const [path, draft] of Object.entries(drafts)) {
-      const error = checkValue(path, draft.value, defaults, profile.player.level, ownedOf(path));
+      const error = checkValue(path, draft.value, defaults, profile.player.level);
       if (error) out[path] = error;
     }
     return out;
@@ -199,7 +115,6 @@
   const errorList = $derived(Object.values(errors));
 
   onMount(() => {
-    const off = onProgress((p) => (progress = p));
     const tick = setInterval(() => (now = Date.now()), 60_000);
     (async () => {
       const response = await fetch(url("py/defaults.json"));
@@ -208,10 +123,7 @@
       const saved = await store.getActiveId();
       activeId = records.some((r) => r.id === saved) ? saved : records[0]?.id;
     })().catch((error) => (message = String(error)));
-    return () => {
-      off();
-      clearInterval(tick);
-    };
+    return () => clearInterval(tick);
   });
 
   async function save(next: FarmProfile, id = activeId) {
@@ -256,7 +168,6 @@
     if (!active || !window.confirm(fill(t.confirmRemove, { name: active.profile.name ?? "" }))) return;
     const id = active.id;
     await store.remove(id);
-    delete plans[id];
     records = records.filter((r) => r.id !== id);
     if (records.length) await select(records[0].id);
     else {
@@ -319,7 +230,7 @@
   function commit(path: string, input: HTMLInputElement | HTMLSelectElement, apply: (value: number | null) => unknown) {
     if (!defaults || !profile) return;
     const value = valueOf(input);
-    if (checkValue(path, value, defaults, profile.player.level, ownedOf(path))) {
+    if (checkValue(path, value, defaults, profile.player.level)) {
       drafts = { ...drafts, [path]: { text: input.value, value } };
       return;
     }
@@ -331,38 +242,8 @@
     if (!profile || !defaults || value === null || value === profile.player.level) return;
     const data = defaults;
     // typed values that are still invalid at the new level stay in their fields
-    drafts = Object.fromEntries(
-      Object.entries(drafts).filter(([p, d]) => checkValue(p, d.value, data, value, ownedOf(p))),
-    );
+    drafts = Object.fromEntries(Object.entries(drafts).filter(([p, d]) => checkValue(p, d.value, data, value)));
     void save(setLevel(profile, value, Object.keys(data.levels[String(value)].locations)));
-  }
-
-  async function calculate() {
-    if (!profile || !activeId || errorList.length > 0) return;
-    const id = activeId;
-    const from = exportJson(profile);
-    busy = true;
-    message = "";
-    const started = performance.now();
-    try {
-      const out = await planFarmProfile(JSON.parse(from));
-      const total = (performance.now() - started) / 1000;
-      // the first call includes loading Pyodide: shown apart from the planning
-      const loadSeconds = workerLoaded ? null : loadTime();
-      workerLoaded = true;
-      plans[id] = {
-        schedule: out.result as unknown as Combined["schedule"],
-        warnings: [...new Set(out.warnings)],
-        from,
-        loadSeconds,
-        planSeconds: loadSeconds === null ? total : Math.max(total - loadSeconds, 0),
-      };
-    } catch (error) {
-      message = fill(t.error, { error: error instanceof Error ? error.message : String(error) });
-    } finally {
-      busy = false;
-      progress = null;
-    }
   }
 
   /** The text of a typed or stored value; a draft shows what was typed. */
@@ -371,14 +252,7 @@
   }
 
   function rangeOf(path: string): FieldRange {
-    return defaults && profile ? fieldRange(path, defaults, profile.player.level, ownedOf(path)) : { min: 0 };
-  }
-
-  /** The copies owned of the location of *path* (slots are summed over them); null: not set. */
-  function ownedOf(path: string): number | null {
-    const id = /^locations\.([a-z0-9_]+)\./.exec(path)?.[1];
-    const owned = id ? profile?.player.locations?.[id]?.owned : undefined;
-    return typeof owned === "number" ? owned : null;
+    return defaults && profile ? fieldRange(path, defaults, profile.player.level) : { min: 0 };
   }
 
   /** The integers from..to; a stored value outside them stays selectable, so it stays visible. */
@@ -392,21 +266,18 @@
     return value == null ? t.recommended : fill(t.levelDefault, { value });
   }
 
-  const LOGINS_PATH = "planner.production.login_window.logins";
-  const loginsRange = $derived(rangeOf(LOGINS_PATH));
-
   const fieldId = (path: string) => "f-" + path.replace(/[^a-z0-9]+/gi, "-");
   const errorId = (path: string) => `${fieldId(path)}-error`;
 
-  /** The name of a field in the summary: "Bakery: Slots", "Barn capacity", … */
+  /** The name of a field in the summary: "Bakery: Owned", "Fields owned", … */
   function labelOf(path: string): string {
     if (path === "player.level") return t.level;
-    if (path === "planner.production.login_window.logins") return t.logins;
+    if (path === FIELDS_PATH) return t.fields;
     const [head, id, field] = path.split(".");
-    if (head === "locations") return `${defaults?.locations[id]?.name ?? id}: ${t.fieldNames[field as Field]}`;
-    const known = PLAYER_FIELDS.find(([f]) => f === id);
+    if (head === "locations" && field === "owned")
+      return `${defaults?.locations[id]?.name ?? id}: ${t.fieldNames.owned}`;
     // an unknown field shows its path rather than a wrong name
-    return known ? t[known[1]] : path;
+    return path;
   }
 
   /** Opens the closed group of the field, then moves the focus to it. */
@@ -417,12 +288,6 @@
     if (group) group.open = true;
     field?.focus();
   }
-
-  const seconds = (s: number) => number(s, lang, 1);
-  const noteNames = {
-    location: (id: string) => defaults?.locations[id]?.name ?? id,
-    storage: (name: string) => (name === "barn_capacity" ? t.barn : t.silo),
-  };
 </script>
 
 {#snippet concept(key: Concept)}
@@ -443,61 +308,16 @@
   {/if}
 {/snippet}
 
-{#snippet locationField(row: Row, f: Field)}
-  {@const path = `locations.${row.id}.${f}`}
-  {@const label = `${row.name}: ${t.concepts[FIELD_CONCEPT[f]].keyword}`}
-  {@const stored = profile?.player.locations?.[row.id]?.[f]}
+{#snippet ownedField(row: Row)}
+  {@const path = `locations.${row.id}.owned`}
+  {@const label = `${row.name}: ${t.concepts.copies.keyword}`}
+  {@const stored = profile?.player.locations?.[row.id]?.owned}
   {@const r = rangeOf(path)}
   {@const copies = defaults?.limits[String(profile?.player.level)]?.copies[row.id]}
-  {#if f === "mastery_stars" || f === "beehives"}
-    {@const options = f === "beehives" ? [1, 2, 3, 4] : [0, 1, 2, 3]}
-    <!-- the summary link focuses the row (tabindex -1), its error is read with it -->
-    <fieldset
-      id={fieldId(path)}
-      tabindex="-1"
-      class="col-span-full min-w-0"
-      aria-describedby={errors[path] ? errorId(path) : undefined}
-      data-field={f}
-    >
-      <legend class="muted text-xs font-semibold">{@render concept(FIELD_CONCEPT[f])}</legend>
-      <div class="mt-1 flex flex-wrap gap-1">
-        <!-- the default on its own line, the values side by side below it -->
-        <label class="btn btn-ghost basis-full has-focus-visible:outline-2 has-focus-visible:outline-offset-2">
-          <input
-            type="radio"
-            class="sr-only"
-            name={path}
-            value=""
-            checked={stored == null}
-            onchange={(e) => commit(path, e.currentTarget, (v) => save(setLocationValue(profile!, row.id, f, v)))}
-          />
-          {defaultLabel(row.values[f])}
-        </label>
-        {#each options as v (v)}
-          <label
-            class={`${stored === v ? "btn btn-primary" : "btn btn-ghost"} flex-1 has-focus-visible:outline-2 has-focus-visible:outline-offset-2`}
-          >
-            <input
-              type="radio"
-              class="sr-only"
-              name={path}
-              value={String(v)}
-              checked={stored === v}
-              aria-invalid={errors[path] ? "true" : undefined}
-              onchange={(e) => commit(path, e.currentTarget, (x) => save(setLocationValue(profile!, row.id, f, x)))}
-            />
-            {v}{f === "mastery_stars" ? "★" : ""}
-          </label>
-        {/each}
-      </div>
-      {@render fieldMessage(path)}
-    </fieldset>
-  {:else if (f === "slots" && (r.max ?? 1) <= SLOT_CHOICES) || (f === "owned" && copies !== undefined)}
-    {@const from = f === "slots" ? 1 : 0}
-    {@const to = f === "slots" ? (r.max ?? from) : (copies ?? 0)}
-    <div class="min-w-0">
-      <label class="grid min-w-0 gap-1">
-        <span class="muted text-xs font-semibold">{@render concept(FIELD_CONCEPT[f])}</span>
+  <div class="min-w-0">
+    <label class="grid min-w-0 gap-1">
+      <span class="muted text-xs font-semibold">{@render concept("copies")}</span>
+      {#if copies !== undefined}
         <select
           id={fieldId(path)}
           class="field w-full min-w-0"
@@ -505,21 +325,15 @@
           aria-invalid={errors[path] ? "true" : undefined}
           aria-describedby={errors[path] ? errorId(path) : undefined}
           value={stored == null ? "" : String(stored)}
-          onchange={(e) => commit(path, e.currentTarget, (v) => save(setLocationValue(profile!, row.id, f, v)))}
-          data-field={f}
+          onchange={(e) => commit(path, e.currentTarget, (v) => save(setLocationValue(profile!, row.id, "owned", v)))}
+          data-field="owned"
         >
-          <option value="">{defaultLabel(row.values[f])}</option>
-          {#each choices(from, to, stored) as v (v)}
+          <option value="">{defaultLabel(row.values.owned)}</option>
+          {#each choices(0, copies, stored) as v (v)}
             <option value={String(v)}>{v}</option>
           {/each}
         </select>
-      </label>
-      {@render fieldMessage(path)}
-    </div>
-  {:else}
-    <div class="min-w-0">
-      <label class="grid min-w-0 gap-1">
-        <span class="muted text-xs font-semibold">{@render concept(FIELD_CONCEPT[f])}</span>
+      {:else}
         <input
           id={fieldId(path)}
           class="field w-full min-w-0"
@@ -527,19 +341,18 @@
           inputmode="numeric"
           min={r.min}
           max={r.max}
-          step={r.step}
           aria-label={label}
           aria-invalid={errors[path] ? "true" : undefined}
           aria-describedby={errors[path] ? errorId(path) : undefined}
           value={display(path, stored)}
-          placeholder={row.values[f] == null ? t.recommended : String(row.values[f])}
-          onchange={(e) => commit(path, e.currentTarget, (v) => save(setLocationValue(profile!, row.id, f, v)))}
-          data-field={f}
+          placeholder={row.values.owned == null ? t.recommended : String(row.values.owned)}
+          onchange={(e) => commit(path, e.currentTarget, (v) => save(setLocationValue(profile!, row.id, "owned", v)))}
+          data-field="owned"
         />
-      </label>
-      {@render fieldMessage(path)}
-    </div>
-  {/if}
+      {/if}
+    </label>
+    {@render fieldMessage(path)}
+  </div>
 {/snippet}
 
 <section class="card mt-8 p-4 sm:p-6" aria-labelledby="profile-list">
@@ -560,14 +373,14 @@
         </button>
       {/each}
     </div>
-    <!-- the layout view of each farm: its own page (D3), never on the plan -->
-    <ul class="mt-3 flex flex-wrap gap-2" data-testid="layout-links">
+    <!-- each farm opens in the editor (v3.0.0 D7) -->
+    <ul class="mt-3 flex flex-wrap gap-2" data-testid="editor-links">
       {#each records as r (r.id)}
         <li>
           <a
             class="btn btn-ghost"
-            href={localePath(lang, `profiles/layout/?id=${encodeURIComponent(r.id)}`)}
-            aria-label={fill(c.profiles.layoutOf, { name: r.profile.name ?? "?" })}>{t.layout}</a
+            href={localePath(lang, `editor/?id=${encodeURIComponent(r.id)}`)}
+            aria-label={fill(t.editorOf, { name: r.profile.name ?? "?" })}>{t.editor}</a
           >
         </li>
       {/each}
@@ -735,87 +548,27 @@
         </label>
         {@render fieldMessage("player.level")}
       </div>
-    </div>
-
-    <h3 class="mt-6 text-lg">{t.storage}</h3>
-    <div class="mt-2 grid grid-cols-2 gap-3 sm:grid-cols-4">
-      {#each PLAYER_FIELDS as [field, key] (field)}
-        {@const path = `player.${field}`}
-        {@const r = rangeOf(path)}
-        {@const drawing = STORAGE_DRAWING[field]}
-        {@const concepted = STORAGE_CONCEPT[field]}
-        <div class="min-w-0">
-          <label class="grid min-w-0 gap-1">
-            <span class="flex min-w-0 flex-wrap items-center gap-1.5 text-sm font-semibold [overflow-wrap:anywhere]">
-              {#if drawing}<ItemDrawing id={drawing} name={t[key]} size={28} decorative />{/if}
-              {#if concepted}{@render concept(concepted)}{:else}{t[key]}{/if}
-            </span>
-            <input
-              id={fieldId(path)}
-              class="field w-full min-w-0"
-              type="number"
-              inputmode="numeric"
-              min={r.min}
-              max={r.max}
-              step={r.step}
-              value={display(path, profile.player[field])}
-              placeholder={field === "fields_owned" && levelDefaults.fields_owned != null
-                ? String(levelDefaults.fields_owned)
-                : t.notSet}
-              aria-invalid={errors[path] ? "true" : undefined}
-              aria-describedby={errors[path] ? errorId(path) : undefined}
-              onchange={(e) => commit(path, e.currentTarget, (v) => save(setPlayerValue(profile!, field, v)))}
-              aria-label={t[key]}
-              data-testid={`player-${field}`}
-            />
-          </label>
-          {@render fieldMessage(path)}
-        </div>
-      {/each}
-    </div>
-
-    <h3 class="mt-6 flex items-center gap-2 text-lg">
-      <Icon name="alarm-clock" size={20} /><span>{t.loginWindow}</span>
-    </h3>
-    <div class="mt-2 grid grid-cols-2 gap-3 sm:grid-cols-4">
-      {#each [["start", "07:00"], ["end", "23:00"]] as [field, fallback] (field)}
-        <label class="grid min-w-0 gap-1">
-          <span class="text-sm font-semibold">{t[field as "start" | "end"]}</span>
-          <input
-            class="field w-full min-w-0"
-            type="time"
-            value={loginWindow(profile)[field as LoginWindowField] ?? fallback}
-            onchange={(e) =>
-              save(
-                setLoginWindow(
-                  profile!,
-                  field as LoginWindowField,
-                  e.currentTarget.value === fallback ? null : e.currentTarget.value,
-                ),
-              )}
-          />
-        </label>
-      {/each}
       <div class="min-w-0">
-        <label class="grid min-w-0 gap-1">
-          <span class="text-sm font-semibold">{@render concept("logins")}</span>
+        <label class="grid gap-1">
+          <span class="flex items-center gap-1.5 text-sm font-semibold">{@render concept("fields")}</span>
           <input
-            id={fieldId(LOGINS_PATH)}
-            aria-label={t.logins}
-            class="field w-full min-w-0"
+            id={fieldId(FIELDS_PATH)}
+            class="field w-28"
             type="number"
             inputmode="numeric"
-            min={loginsRange.min}
-            max={loginsRange.max}
-            step={loginsRange.step}
-            value={display(LOGINS_PATH, loginWindow(profile).logins)}
-            placeholder={t.suggested}
-            aria-invalid={errors[LOGINS_PATH] ? "true" : undefined}
-            aria-describedby={errors[LOGINS_PATH] ? errorId(LOGINS_PATH) : undefined}
-            onchange={(e) => commit(LOGINS_PATH, e.currentTarget, (v) => save(setLoginWindow(profile!, "logins", v)))}
+            min={rangeOf(FIELDS_PATH).min}
+            max={rangeOf(FIELDS_PATH).max}
+            value={display(FIELDS_PATH, profile.player.fields_owned)}
+            placeholder={levelDefaults.fields_owned != null ? String(levelDefaults.fields_owned) : t.notSet}
+            aria-label={t.fields}
+            aria-invalid={errors[FIELDS_PATH] ? "true" : undefined}
+            aria-describedby={errors[FIELDS_PATH] ? errorId(FIELDS_PATH) : undefined}
+            onchange={(e) =>
+              commit(FIELDS_PATH, e.currentTarget, (v) => save(setPlayerValue(profile!, "fields_owned", v)))}
+            data-testid="player-fields_owned"
           />
         </label>
-        {@render fieldMessage(LOGINS_PATH)}
+        {@render fieldMessage(FIELDS_PATH)}
       </div>
     </div>
 
@@ -834,56 +587,12 @@
               </div>
               <!-- 11rem: a dropdown shows its whole "level default (X)" text -->
               <div class="mt-2 grid grid-cols-[repeat(auto-fit,minmax(min(11rem,100%),1fr))] gap-2">
-                {#each row.fields as f (f)}
-                  {@render locationField(row, f)}
-                {/each}
+                {@render ownedField(row)}
               </div>
             </li>
           {/each}
         </ul>
       </details>
     {/each}
-
-    <div class="mt-6 flex flex-wrap items-center gap-3">
-      <button
-        type="button"
-        class="btn btn-primary"
-        onclick={calculate}
-        disabled={busy || errorList.length > 0}
-        data-testid="calculate"
-      >
-        {busy ? t.calculating : t.calculate}
-      </button>
-      {#if busy && progress}
-        <span class="muted flex items-center gap-2 text-sm" role="status">
-          <span class="inline-flex animate-spin motion-reduce:animate-none"
-            ><Icon name="loader-circle" size={16} /></span
-          >
-          {fill(t.loading, { stage: t.stages[progress.stage] })}
-        </span>
-      {/if}
-    </div>
   </section>
-
-  {#if plan}
-    <section class="card mt-8 p-4 sm:p-6" aria-labelledby="profile-plan">
-      <h2 id="profile-plan" class="section-title text-2xl">{fill(t.planFor, { name: profile.name ?? "?" })}</h2>
-      <p class="muted mt-2 text-sm" data-testid="timing">
-        {fill(t.timing, {
-          load: plan.loadSeconds === null ? "–" : seconds(plan.loadSeconds),
-          plan: seconds(plan.planSeconds),
-        })}
-      </p>
-      {#if stale}<p class="warning mt-3" data-testid="stale">{t.stale}</p>{/if}
-      {#if plan.warnings.length > 0}
-        <details class="mt-3" data-testid="notes">
-          <summary class="cursor-pointer font-semibold">{t.warnings} ({plan.warnings.length})</summary>
-          <ul class="item-list mt-2">
-            {#each plan.warnings as w (w)}<li class="item">{translateWarning(w, t.notes, noteNames)}</li>{/each}
-          </ul>
-        </details>
-      {/if}
-      <PlanView schedule={plan.schedule} {lang} />
-    </section>
-  {/if}
 {/if}

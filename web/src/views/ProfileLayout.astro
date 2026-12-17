@@ -1,18 +1,29 @@
 ---
-// The layout view of one farm profile (/profiles/layout/?id=…): a client-only island
-// (ProfileLayout) that reads the id, plans the layout in the worker and shows it in the
-// farm view. Layout and production plan are separate pages (My farms holds the plan).
-import ProfileLayout from "../components/ProfileLayout.svelte";
+// The old layout view address (/profiles/layout/?id=…, v2.6) moved into the editor (v3.0):
+// the page sends the browser on to /editor/ with the same query (the id), and keeps a link
+// for a browser without JavaScript. A static site has no server redirect, and only the page
+// script sees the query.
 import Base from "../layouts/Base.astro";
-import { content, type Lang } from "../i18n";
+import { content, localePath, type Lang } from "../i18n";
 
 interface Props {
   lang: Lang;
 }
 const { lang } = Astro.props;
 const t = content(lang).farmLayout;
+const editor = localePath(lang, "editor/");
 ---
 
 <Base lang={lang} title={t.title}>
-  <ProfileLayout client:only="svelte" lang={lang} />
+  <section class="card p-5 sm:p-6" data-testid="layout-moved">
+    <p>{t.moved}</p>
+    <p class="mt-3">
+      <a class="btn btn-primary" href={editor} data-editor-link>
+        {t.openEditor}
+      </a>
+    </p>
+  </section>
+  <script is:inline define:vars={{ editor }}>
+    location.replace(editor + location.search);
+  </script>
 </Base>

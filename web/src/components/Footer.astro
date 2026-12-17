@@ -18,7 +18,9 @@ const REPO = "https://github.com/Drntth/farm-production-recipe-dependency-graph"
 const PORTFOLIO = lang === "hu" ? "https://drntth.github.io/hu/" : "https://drntth.github.io/";
 const index = loadIndex();
 const pages = [
-  { href: localePath(lang, "/"), label: c.ui.levels, icon: "lucide:sprout" },
+  { href: localePath(lang, "/"), label: c.ui.home, icon: "lucide:house" },
+  { href: localePath(lang, "editor/"), label: c.ui.editor, icon: "lucide:pencil-ruler" },
+  { href: localePath(lang, "levels/"), label: c.ui.exampleMaps, icon: "lucide:map" },
   { href: localePath(lang, "how-it-works/"), label: c.ui.howItWorks, icon: "lucide:workflow" },
   { href: localePath(lang, "usage/"), label: c.ui.usage, icon: "lucide:terminal" },
 ];

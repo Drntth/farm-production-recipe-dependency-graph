@@ -1,42 +1,34 @@
 # UI design rules
 
-Interface rules for the web app (`web/`), set in v2.5. Every page and form follows them; a change of a rule is a decision in [v2-design.md](v2-design.md). Terms (input rule, profile check, concept icon, item drawing, export reminder) are defined in [CONTEXT.md](../CONTEXT.md). Sources are listed at the end; a rule without a source is a project decision.
+Interface rules for the web app (`web/`), set in v2.5 and trimmed in v3.0.0 (the site is a map editor and layout planner; plans and login settings left the web). Every page and form follows them; a change of a rule is a decision in [v2-design.md](v2-design.md). Terms (input rule, profile check, concept icon, item drawing, export reminder) are defined in [CONTEXT.md](../CONTEXT.md). Sources are listed at the end; a rule without a source is a project decision.
 
 ## Users and devices
 
-| Point     | Rule                                                                                                                                              |
-| --------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Who       | Hay Day players: first the owner, later the public (v3)                                                                                           |
-| Where     | on the phone or the tablet, often while playing; desktop second                                                                                   |
-| Input     | touch first; every control also works with a mouse and the keyboard                                                                               |
-| Main jobs | look at a level recommendation (layout, plan); fill in a farm profile and plan it; later edit the layout                                          |
-| Look      | the portfolio stack, the summer farm palette, Fredoka + Nunito (Hungarian headings in Nunito), light and dark theme, English and Hungarian (v2.2) |
+| Point     | Rule                                                                                                                                                    |
+| --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Who       | Hay Day players: first the owner, later the public (v3)                                                                                                 |
+| Where     | on the phone or the tablet, often while playing; desktop second                                                                                         |
+| Input     | touch first; every control also works with a mouse and the keyboard                                                                                     |
+| Main jobs | look at an example map; fill in a farm profile (level, buildings, fields) and see its farm view in the editor; lock and unlock plots; a few suggestions |
+| Look      | the portfolio stack, the summer farm palette, Fredoka + Nunito (Hungarian headings in Nunito), light and dark theme, English and Hungarian (v2.2)       |
 
 ## Input rules
 
-One rule per profile field. Empty (`null`) always means "level default" or "the planner decides", never an error.
+One rule per profile field the form shows: the level, the copies owned per location and the fields owned (v3.0.0). Slots, mastery, beehives, animals, fishing spots, barn and silo and the login window are not on the web; a stored or imported profile keeps them untouched (not shown, not checked on the web; the core validates them when it combines). Empty (`null`) means "level default", never an error.
 
-| Kind         | When                           | Control                                                                  |
-| ------------ | ------------------------------ | ------------------------------------------------------------------------ |
-| Dropdown     | 5-10 valid values, all known   | `<select>`; first entry "level default (X)" or "recommended" (`null`)    |
-| Button row   | 2-4 valid values               | one toggle button per value (one radio group), plus "level default"      |
-| Whole number | many valid values in a range   | `<input type="number" inputmode="numeric">` with `min`, `max` and `step` |
-| Time         | the login window start and end | `<input type="time">` (unchanged)                                        |
+| Kind         | When                         | Control                                                               |
+| ------------ | ---------------------------- | --------------------------------------------------------------------- |
+| Dropdown     | 5-10 valid values, all known | `<select>`; first entry "level default (X)" or "recommended" (`null`) |
+| Button row   | 2-4 valid values             | one toggle button per value (one radio group), plus "level default"   |
+| Whole number | many valid values in a range | `<input type="number" inputmode="numeric">` with `min` and `max`      |
 
-| Field               | Valid values                                                               | Control                                                |
-| ------------------- | -------------------------------------------------------------------------- | ------------------------------------------------------ |
-| level               | 1 … the highest level in the data                                          | whole number                                           |
-| copies (`owned`)    | 0 … the level's copy limit                                                 | dropdown                                               |
-| slots               | 1 to 9 per copy (lobster pool, duck salon 6), summed over the copies owned | dropdown up to 10 values, else whole number with range |
-| mastery stars       | 0-3                                                                        | button row (★)                                         |
-| beehives            | 1-4                                                                        | button row                                             |
-| fishing spots       | 0-15                                                                       | whole number                                           |
-| logins per day      | 1-24                                                                       | whole number                                           |
-| barn, silo capacity | empty (no limit) or 50-1500 in steps of 25                                 | whole number, `step="25"`                              |
-| fields owned        | 0 … the level's field count                                                | whole number                                           |
-| animals             | 0 … `animal_capacity` × copies                                             | whole number                                           |
+| Field            | Valid values                      | Control      |
+| ---------------- | --------------------------------- | ------------ |
+| level            | 1 … the highest level in the data | whole number |
+| copies (`owned`) | 0 … the level's copy limit        | dropdown     |
+| fields owned     | 0 … the level's field count       | whole number |
 
-Bounds come from the data (`level_limits.json`, `animal_capacity`) and the game facts ([production-buildings.md](game-facts/production-buildings.md), [storage.md](game-facts/storage.md), [fishing-lake.md](game-facts/fishing-lake.md), [animals.md](game-facts/animals.md)), never from a constant in the component. No test depends on the number of levels (the CI builds levels 1, 20 and 40).
+Bounds come from the data (`level_limits.json`) and the game facts ([production-buildings.md](game-facts/production-buildings.md)), never from a constant in the component. No test depends on the number of levels (the CI builds levels 1, 20 and 40).
 
 ## Validation and error messages
 
@@ -45,22 +37,20 @@ Bounds come from the data (`level_limits.json`, `animal_capacity`) and the game 
 - When: after the player leaves the field (`change` / blur), not while typing.
 - At the field: a red border, `aria-invalid="true"`, and a short message under the field linked with `aria-describedby`. The message says how to fix it.
 - At the top of the form: a summary (`role="alert"`) as soon as one field is invalid: "N fields are invalid" and one link per field. A link opens the closed group (`<details>`) and moves the focus to the field.
-- Calculate is disabled while a field is invalid; the summary says why.
 - Import: a file with an invalid value is refused; the message lists location, field, value and the valid range. Nothing is stored.
-- Stored profile with an invalid value (an older version, edited by hand): loaded, the fields marked as above, not planned until fixed.
+- Stored profile with an invalid value (an older version, edited by hand): loaded, the fields marked as above.
 - The schema version check stays first; it only checks the file format.
 - An empty field is the level default (grey placeholder), except the level: the level must not be empty, it is always a whole number in range.
 
 Message templates (both languages in `web/content/*.json`, same keys):
 
-| Key           | English                               | Hungarian                              |
-| ------------- | ------------------------------------- | -------------------------------------- |
-| `wholeNumber` | Enter a whole number                  | Egész számot adj meg                   |
-| `range`       | Between {min} and {max}               | {min} és {max} között                  |
-| `max`         | At most {max} at level {level}        | Legfeljebb {max} a(z) {level}. szinten |
-| `step`        | In steps of {step} ({min}, {next}, …) | {step}-esével ({min}, {next}, …)       |
-| `min`         | At least {min}                        | Legalább {min}                         |
-| `summary`     | {n} fields are invalid                | {n} mező hibás                         |
+| Key           | English                        | Hungarian                              |
+| ------------- | ------------------------------ | -------------------------------------- |
+| `wholeNumber` | Enter a whole number           | Egész számot adj meg                   |
+| `range`       | Between {min} and {max}        | {min} és {max} között                  |
+| `max`         | At most {max} at level {level} | Legfeljebb {max} a(z) {level}. szinten |
+| `min`         | At least {min}                 | Legalább {min}                         |
+| `summary`     | {n} fields are invalid         | {n} mező hibás                         |
 
 ## Concept icons and legend
 
@@ -73,14 +63,7 @@ Message templates (both languages in `web/content/*.json`, same keys):
 | Concept               | Lucide icon           |
 | --------------------- | --------------------- |
 | copies                | `copy`                |
-| slots                 | `list-ordered`        |
-| mastery star          | `star`                |
-| animals               | `paw-print`           |
-| beehives              | `hexagon`             |
 | fields                | `wheat`               |
-| fishing spots         | `fishing-hook`        |
-| logins per day        | `log-in`              |
-| login window          | `alarm-clock`         |
 | export (save to file) | `download`            |
 | import                | `upload`              |
 | last export           | `hard-drive-download` |
@@ -109,6 +92,23 @@ First round (v2.5): what the farm profile form shows up to level 40, plus barn, 
 | storage, lake | `barn`, `silo`, `fishing_spot`                                                                                                |
 
 Missing after v2.5: every other building, shelter, tree and bush, and all goods. They are added later, a few at a time; the list is the data minus `web/src/assets/items/`.
+
+## Suggestion panel
+
+- One `<details>` (`SuggestionPanel.astro`) under the farm view of an example map, **closed by default**; the browser opens and closes it, also with the keyboard, no script needed.
+- The summary is one row, at least 44 px tall: a concept icon (`lightbulb`), the title, a short hint and a chevron.
+- Opened: three small cards from the level's precomputed `combined.schedule` (the level defaults, nothing is computed in the browser): logins per day with the first and last login time, the last login time, and up to 3 items to start at the last login.
+- A note says that the full planning (production plan, login plan) is in the command line.
+- No separate plan page: `/levels/N/plan/` redirects to `/levels/N/` through small redirect pages (`pages/levels/[level]/plan.astro`, `pages/hu/levels/[level]/plan.astro`, `Astro.redirect` with the base; the `redirects` option of `astro.config.mjs` drops the base).
+
+## Landing page, menu and map editor
+
+- Menu: Home, Editor, Example maps, How it works, Usage. The editor is not on the home page.
+- Home is a landing page: an own SVG illustration in the style of the item drawings, a static mini map of an example level (`layouts/N.svg`), four feature cards (map, layout, manual arrangement, suggestions) and two calls to action (`/editor/`, `/levels/`). Never a game screenshot or asset.
+- `/levels/` lists the example maps; a level page is the map only: header, farm view, block list, the collapsed suggestion panel and a back link to `/levels/`.
+- Editor (`/editor/?id=<profile id>`, `/hu/editor/`): a profile picker and the farm view of the profile (the combined plan, computed in the worker on the base map and the profile's unlocked plots). `/profiles/layout/?id=` redirects here.
+- **Plots are switches** (`role="switch"`, `aria-checked`): Tab moves between them, Enter or Space toggles, a click toggles when it is not on a block. A **locked plot is drawn hatched** and the map has a legend (locked, unlocked), so the state never rests on colour alone. Base plots cannot be locked.
+- A toggle saves `profile_map.unlocked` in IndexedDB at once and recomputes the layout; the state is announced in a `role="status"` line.
 
 ## Language
 
@@ -156,13 +156,13 @@ Automated check: `@axe-core/playwright` (dev dependency, exact version) on every
 
 ## Pages
 
-| Rule                                                                                                         | Checked by                |
-| ------------------------------------------------------------------------------------------------------------ | ------------------------- |
-| One short intro (at most 2 sentences) per page; longer explanations in a closed section or on the Usage page | review (checklist below)  |
-| Every view that loads data (level page, plan, My farms) has an empty, a loading and an error state           | Playwright, `route.abort` |
-| Icons with keywords instead of sentences where a concept repeats (cards, form fields)                        | review                    |
-| Usage page: the web app first (level pages, My farms, export as the backup), the CLI in a closed section     | review                    |
-| No sideways scroll on phone, tablet and desktop, at 130% and 160% text                                       | Playwright                |
+| Rule                                                                                                              | Checked by                |
+| ----------------------------------------------------------------------------------------------------------------- | ------------------------- |
+| One short intro (at most 2 sentences) per page; longer explanations in a closed section or on the Usage page      | review (checklist below)  |
+| Every view that loads data (editor, My farms) has an empty, a loading and an error state                          | Playwright, `route.abort` |
+| Icons with keywords instead of sentences where a concept repeats (cards, form fields)                             | review                    |
+| Usage page: the web app first (example maps, editor, My farms, export as the backup), the CLI in a closed section | review                    |
+| No sideways scroll on phone, tablet and desktop, at 130% and 160% text                                            | Playwright                |
 
 Review checklist for a changed page:
 
@@ -173,7 +173,7 @@ Review checklist for a changed page:
 
 ## Settled points
 
-- Dropdown or not (2026-11-23): Baymard finds dropdowns a poor choice under 5 or over 10 options and bewildering over 20. So logins per day (24 values) and fishing spots (16) are whole numbers with a range, beehives (4) and mastery stars (4) a button row; copies and slots stay dropdowns (at most 10 values); slots of several copies (`slots` is summed over them, up to 9 × copies) are a whole number with a range (2026-11-26).
+- Dropdown or not (2026-11-23): Baymard finds dropdowns a poor choice under 5 or over 10 options and bewildering over 20. So the fields owned are a whole number with a range, and copies stay dropdowns (at most 10 values). Logins, fishing spots, beehives, mastery stars and slots left the web form in v3.0.0.
 - Touch targets: the 44 px rule rests on WCAG 2.5.5; Material Design 3 (48 dp) and Apple HIG (44 pt) are often cited with the same size but were not read in the research. Not needed further: the rule is set.
 - Safari: whether a home-screen web app or a granted `persist()` lifts the 7-day deletion has no primary source. Not needed further: the export reminder treats every browser as if it may delete the data.
 - Fishing spot drawing: `fishing_spot.svg` (no location `id`; the profile field is `fishing_spots_unlocked`).

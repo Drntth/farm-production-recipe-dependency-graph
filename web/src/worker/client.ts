@@ -1,10 +1,10 @@
 // Page side of the planner worker: created on the first call.
-import type { CombineResult, PlanResult, Progress, WorkerRequest, WorkerResponse } from "./messages";
+import type { CombineResult, Progress, WorkerRequest, WorkerResponse } from "./messages";
 
-export type { CombineResult, PlanResult, Progress, WorkerRequest, WorkerResponse } from "./messages";
+export type { CombineResult, Progress, WorkerRequest, WorkerResponse } from "./messages";
 
 interface Pending {
-  // a `plan` request gets a PlanResult, a `combine` request a CombineResult
+  // a `combine` request gets a CombineResult
   resolve: (value: never) => void;
   reject: (reason: Error) => void;
 }
@@ -30,7 +30,6 @@ function handle(message: WorkerResponse): void {
       readyWaiters.forEach((w) => w.resolve());
       readyWaiters = [];
       break;
-    case "result":
     case "combined": {
       const { id, type: _type, ...result } = message;
       (pending.get(id)?.resolve as ((value: typeof result) => void) | undefined)?.(result);
@@ -76,7 +75,7 @@ export function onProgress(listener: (progress: Progress) => void): () => void {
   return () => progressListeners.delete(listener);
 }
 
-/** Start loading Pyodide (also done by the first `planFarmProfile`). */
+/** Start loading Pyodide (also done by the first `combineFarmProfile`). */
 export function warmUp(): Promise<void> {
   if (ready) return Promise.resolve();
   const waiting = new Promise<void>((resolve, reject) => readyWaiters.push({ resolve, reject }));
@@ -84,17 +83,12 @@ export function warmUp(): Promise<void> {
   return waiting;
 }
 
-function request<T>(type: "plan" | "combine", profile: unknown): Promise<T> {
+function request<T>(type: "combine", profile: unknown): Promise<T> {
   return new Promise<T>((resolve, reject) => {
     const id = nextId++;
     pending.set(id, { resolve: resolve as (value: never) => void, reject });
     getWorker().postMessage({ type, id, profile } satisfies WorkerRequest);
   });
-}
-
-/** Production plan of a farm profile JSON object; rejects with the Python error. */
-export function planFarmProfile(profile: unknown): Promise<PlanResult> {
-  return request<PlanResult>("plan", profile);
 }
 
 declare global {

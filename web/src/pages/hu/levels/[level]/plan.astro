@@ -1,0 +1,9 @@
+---
+// A tervoldal a v3.0.0-ban kikerült: a régi linkek a mintatérképre visznek.
+// Az astro.config redirects célja nem kapja meg a base-t, ezért itt irányítunk át.
+import { levelPaths } from "../../../../levelPaths";
+
+export const getStaticPaths = levelPaths;
+const { level } = Astro.params;
+return Astro.redirect(`${import.meta.env.BASE_URL.replace(/\/$/, "")}/hu/levels/${level}/`);
+---

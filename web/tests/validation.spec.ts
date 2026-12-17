@@ -1,6 +1,5 @@
 // Validation of the farm profile form: an invalid value is marked, listed in the
-// summary (with links to the fields) and never stored; Calculate waits for valid
-// values; an import with invalid values is refused with the list and stores nothing;
+// summary (with links to the fields) and never stored; an import with invalid values is refused with the list and stores nothing;
 // a stored invalid profile loads with its fields marked. The level limit is read
 // from the page, so the test does not depend on the number of levels in the data.
 import { expect, type Page, test } from "@playwright/test";
@@ -23,7 +22,7 @@ async function createProfile(page: Page, name: string, level: number) {
 
 for (const { lang, path, summary } of PAGES) {
   test.describe(`farm profile validation (${lang})`, () => {
-    test("a typed value above the level limit is marked, listed, not stored; Calculate waits", async ({ page }) => {
+    test("a typed value above the level limit is marked, listed, not stored", async ({ page }) => {
       await page.goto(path);
       await createProfile(page, "Check", 10);
 
@@ -39,13 +38,11 @@ for (const { lang, path, summary } of PAGES) {
       const list = page.getByTestId("invalid-summary");
       await expect(list.getByRole("paragraph")).toHaveText(summary);
       await expect(list.getByRole("link")).toHaveCount(1);
-      await expect(page.getByTestId("calculate")).toBeDisabled();
 
       // not stored: after a reload the level is the stored one
       await page.reload();
       await expect(page.getByTestId("level")).toHaveValue("10");
       await expect(page.getByTestId("invalid-summary")).toHaveCount(0);
-      await expect(page.getByTestId("calculate")).toBeEnabled();
     });
 
     test("a summary link opens the closed group and focuses its field", async ({ page }) => {
@@ -75,7 +72,7 @@ for (const { lang, path, summary } of PAGES) {
       const [download] = await Promise.all([page.waitForEvent("download"), page.getByTestId("export").click()]);
       const text = await (await download.createReadStream()).toArray().then((c) => Buffer.concat(c).toString("utf-8"));
       const exported = JSON.parse(text);
-      exported.player.barn_capacity = 60; // a step of 25 from 50: 60 is not allowed
+      exported.player.fields_owned = 2.5; // not a whole number
 
       await page.getByTestId("import").setInputFiles({
         name: "bad.json",
@@ -85,37 +82,30 @@ for (const { lang, path, summary } of PAGES) {
       const refused = page.getByTestId("import-errors");
       await expect(refused).toBeVisible();
       await expect(refused.locator("li")).toHaveCount(1);
-      await expect(refused.locator("li")).toContainText("60");
+      await expect(refused.locator("li")).toContainText("2.5");
       await expect(page.getByTestId("profile-tabs").getByRole("tab")).toHaveCount(1);
     });
 
-    test("a stored invalid profile loads with its field marked and Calculate disabled", async ({ page }) => {
+    test("a stored invalid profile loads with its field marked", async ({ page }) => {
       await page.goto(path);
       await createProfile(page, "Seed", 25);
-      // write a copy with an invalid barn capacity straight into IndexedDB (the form never stores it)
-      await storeInvalid(page, { barn_capacity: 60 });
+      // write a copy with fields above the level limit straight into IndexedDB (the form never stores it)
+      await storeInvalid(page, { fields_owned: 100_000 });
       await page.reload();
 
-      const barn = page.getByTestId("player-barn_capacity");
-      await expect(barn).toHaveValue("60");
-      await expect(barn).toHaveAttribute("aria-invalid", "true");
+      const fields = page.getByTestId("player-fields_owned");
+      await expect(fields).toHaveValue("100000");
+      await expect(fields).toHaveAttribute("aria-invalid", "true");
       await expect(page.getByTestId("invalid-summary").getByRole("link")).toHaveCount(1);
-      await expect(page.getByTestId("calculate")).toBeDisabled();
     });
 
-    test("a summary link focuses a button row and the row names its error", async ({ page }) => {
+    test("a stored profile with removed fields out of range is not marked (v3.0.0 D5)", async ({ page }) => {
       await page.goto(path);
-      await createProfile(page, "Stars", 25);
-      await storeInvalid(page, { locations: { bakery: { mastery_stars: 5 } } });
+      await createProfile(page, "Old", 25);
+      await storeInvalid(page, { barn_capacity: 60, locations: { bakery: { mastery_stars: 5 } } });
       await page.reload();
-
-      const row = page.locator('[data-location="bakery"] fieldset[data-field="mastery_stars"]');
-      await page.getByTestId("invalid-summary").getByRole("link").first().click();
-      await expect(row).toBeFocused();
-      const described = await row.getAttribute("aria-describedby");
-      expect(described).toBeTruthy();
-      // the message names the allowed range
-      await expect(page.locator(`[id="${described}"]`)).toContainText("3");
+      await expect(page.getByTestId("profile-form")).toBeVisible();
+      await expect(page.getByTestId("invalid-summary")).toHaveCount(0);
     });
   });
 }

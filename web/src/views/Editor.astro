@@ -1,0 +1,29 @@
+---
+// The farm editor (/editor/?id=…): a client-only island (Editor) that picks a farm profile of
+// this browser, plans its layout in the worker and lets the player unlock or lock plots.
+// The plots come from the shared base map at build time (the same file the worker's data
+// bundle holds), so the page needs no extra download for them.
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import Editor from "../components/Editor.svelte";
+import type { Plot } from "../editor/core";
+import Base from "../layouts/Base.astro";
+import { content, type Lang } from "../i18n";
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const t = content(lang).editor;
+const baseMap = JSON.parse(readFileSync(resolve(process.cwd(), "../data/base_map.json"), "utf-8")) as {
+  expansions: Plot[];
+};
+// only what the editor draws: the plots without cells are left out, as in the Python core
+const plots: Plot[] = baseMap.expansions
+  .filter((e) => e.cells.length > 0)
+  .map(({ id, section, number, cells }) => ({ id, section, number: number ?? null, cells }));
+---
+
+<Base lang={lang} title={t.title}>
+  <Editor client:only="svelte" lang={lang} plots={plots} />
+</Base>

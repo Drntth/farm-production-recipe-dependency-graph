@@ -21,7 +21,7 @@ function documentedIcons(): string[] {
 
 describe("Icon data", () => {
   it("lists exactly the concept icons of docs/ui-design.md", () => {
-    expect(documentedIcons()).toHaveLength(16);
+    expect(documentedIcons()).toHaveLength(9);
     expect(Object.keys(LUCIDE_ICONS).sort()).toEqual([...documentedIcons()].sort());
   });
 

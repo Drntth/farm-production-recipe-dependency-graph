@@ -5,6 +5,7 @@
 import { expect, type Page, test } from "@playwright/test";
 import en from "../content/en.json" with { type: "json" };
 import hu from "../content/hu.json" with { type: "json" };
+import { EXAMPLE_ID, EXAMPLE_PROFILE, injectFixture, seedProfile } from "./layout-fixture";
 
 type Tree = string | Tree[] | { [key: string]: Tree };
 
@@ -61,19 +62,19 @@ test.describe("Hungarian pages have no English UI text", () => {
     expect(PIECES.filter((p) => text.includes(p)).length).toBeGreaterThan(3);
   });
 
-  for (const path of ["hu/", "hu/how-it-works/", "hu/usage/"]) {
+  for (const path of ["hu/", "hu/levels/", "hu/how-it-works/", "hu/usage/"]) {
     test(path, async ({ page }) => {
       await page.goto(path);
       await expectHungarian(page);
     });
   }
 
-  test("hu/levels/<n>/ and its plan", async ({ page }) => {
-    await page.goto("hu/");
+  test("hu/levels/<n>/ with the suggestion panel open", async ({ page }) => {
+    await page.goto("hu/levels/");
     const href = await page.getByTestId("level-card").last().getAttribute("href");
     await page.goto(href!);
     await expectHungarian(page);
-    await page.goto(`${href}plan/`);
+    await page.getByTestId("suggestions").locator("summary").click();
     await expectHungarian(page);
   });
 
@@ -85,6 +86,14 @@ test.describe("Hungarian pages have no English UI text", () => {
     await form.getByRole("spinbutton", { name: "Szint" }).fill("60");
     await form.getByRole("button", { name: "Létrehozás" }).click();
     await expect(page.getByTestId("profile-form")).toBeVisible();
+    await expectHungarian(page);
+  });
+
+  test("hu/editor/ with a farm profile and its map", async ({ page }) => {
+    await injectFixture(page);
+    await seedProfile(page, EXAMPLE_PROFILE);
+    await page.goto(`hu/editor/?id=${EXAMPLE_ID}`);
+    await expect(page.getByTestId("farm-view")).toBeVisible();
     await expectHungarian(page);
   });
 });

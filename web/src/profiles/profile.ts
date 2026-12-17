@@ -62,7 +62,7 @@ export function setLocationValue(
   return { ...profile, player };
 }
 
-/** Sets a top-level number of the player (barn, silo, fields, fishing spots); null clears it. */
+/** Sets a top-level number of the player (the form sets only `fields_owned`); null clears it. */
 export function setPlayerValue(
   profile: FarmProfile,
   field: PlayerNumberField,
@@ -72,31 +72,6 @@ export function setPlayerValue(
   if (value === null || value === undefined) delete player[field];
   else player[field] = value;
   return { ...profile, player };
-}
-
-export type LoginWindowField = "start" | "end" | "logins";
-
-/** The planner's daily login window (`production.login_window`); null removes the key (= default). */
-export function loginWindow(profile: FarmProfile): Partial<Record<LoginWindowField, string | number>> {
-  const production = (profile.planner.production ?? {}) as Json;
-  return { ...((production.login_window ?? {}) as Json) } as Partial<Record<LoginWindowField, string | number>>;
-}
-
-/** Sets one value of the login window; null (or undefined) removes it, empty parts are removed. */
-export function setLoginWindow(
-  profile: FarmProfile,
-  field: LoginWindowField,
-  value: string | number | null | undefined,
-): FarmProfile {
-  const window: Json = loginWindow(profile);
-  if (value === null || value === undefined || value === "") delete window[field];
-  else window[field] = value;
-  const production: Json = { ...((profile.planner.production ?? {}) as Json) };
-  if (Object.keys(window).length > 0) production.login_window = window;
-  else delete production.login_window;
-  const { production: _old, ...rest } = profile.planner;
-  const planner = Object.keys(production).length > 0 ? { ...rest, production } : rest;
-  return { ...profile, planner };
 }
 
 /** Same profile with another name; an empty name is removed. */

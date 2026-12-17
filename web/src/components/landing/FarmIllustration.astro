@@ -1,0 +1,69 @@
+---
+// Own-made farm scene for the landing page: barn, silo, field rows, a tree and a path.
+// Style of the item drawings (item-drawings.ts): three-quarter view, light from the top
+// left, plain hex fills, dark outline. Never game art.
+interface Props {
+  class?: string;
+  title: string;
+}
+const { class: className, title } = Astro.props;
+---
+
+<svg
+  viewBox="0 0 480 300"
+  class={className}
+  role="img"
+  aria-label={title}
+  style="stroke: var(--outline, #2a2116)"
+  stroke-width="2"
+  stroke-linejoin="round"
+  stroke-linecap="round"
+>
+  <rect width="480" height="300" rx="24" fill="#bfe3f2" stroke="none"></rect>
+  <circle class="sun" cx="404" cy="56" r="26" fill="#f2c14e" stroke="none"></circle>
+  <path d="M60 70q14-14 30-4q8-12 26 0q16-2 14 12H46q-4-6 14-8z" fill="#ffffff" stroke="none"></path>
+  <path d="M0 150Q120 100 240 140T480 120V300H0z" fill="#b4d672" stroke="none"></path>
+  <path d="M0 190Q150 150 300 190T480 180V300H0z" fill="#9cc45a" stroke="none"></path>
+
+  <!-- field rows, left front -->
+  <polygon points="18,236 150,216 186,258 40,282" fill="#8a5a33"></polygon>
+  <g fill="none" stroke="#f2c14e" stroke-width="5">
+    <path d="M40 240l112-16"></path>
+    <path d="M48 252l118-17"></path>
+    <path d="M56 264l122-18"></path>
+  </g>
+
+  <!-- path to the barn -->
+  <path d="M228 300q-8-40 40-62t40-40" fill="none" stroke="#e8d3a2" stroke-width="22"></path>
+  <path d="M228 300q-8-40 40-62t40-40" fill="none" stroke="#f3e6c0" stroke-width="14"></path>
+
+  <!-- silo -->
+  <rect x="338" y="104" width="46" height="100" fill="#b9c3c8"></rect>
+  <path d="M338 104q23-34 46 0z" fill="#98a0a4"></path>
+  <rect x="338" y="104" width="14" height="100" fill="#d6dde0" stroke="none"></rect>
+  <path d="M338 130h46M338 160h46M338 188h46" fill="none" stroke-width="1.4"></path>
+
+  <!-- barn -->
+  <rect x="186" y="150" width="140" height="86" fill="#e04a2f"></rect>
+  <polygon points="186,150 214,122 354,122 326,150" fill="#eb8978"></polygon>
+  <polygon points="326,150 354,122 354,208 326,236" fill="#b83d27"></polygon>
+  <polygon points="170,154 256,76 342,154" fill="#b9c3c8"></polygon>
+  <polygon points="256,76 342,154 362,134 276,56" fill="#98a0a4"></polygon>
+  <rect x="214" y="170" width="48" height="66" fill="#fff4da"></rect>
+  <rect x="268" y="170" width="48" height="66" fill="#fff4da"></rect>
+  <path d="M214 170l48 66m0-66l-48 66m54-66l48 66m0-66l-48 66" fill="none" stroke-width="1.4"></path>
+  <rect x="244" y="110" width="24" height="18" fill="#fff4da"></rect>
+
+  <!-- tree -->
+  <rect x="104" y="136" width="12" height="44" fill="#8a5a33"></rect>
+  <circle cx="110" cy="116" r="34" fill="#4f8a2b"></circle>
+  <circle cx="96" cy="104" r="14" fill="#6aa83a" stroke="none"></circle>
+
+  <!-- fence -->
+  <g fill="#e8d3a2" stroke-width="1.6">
+    <rect x="388" y="238" width="6" height="30"></rect>
+    <rect x="418" y="236" width="6" height="30"></rect>
+    <rect x="448" y="234" width="6" height="30"></rect>
+  </g>
+  <path d="M386 246l70-4M386 258l70-4" fill="none" stroke-width="3"></path>
+</svg>

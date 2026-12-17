@@ -1,4 +1,4 @@
-// Offline inputs of the layout view tests (profile-layout.spec.ts, a11y.spec.ts): the committed
+// Offline inputs of the editor and layout view tests (editor.spec.ts, profile-layout.spec.ts, a11y.spec.ts): the committed
 // example profile, the generated combine result (`python -m src web-files`, git-ignored) and the
 // seeding of IndexedDB, as the store writes it (idb-keyval, database "farm-production").
 import { readFileSync } from "node:fs";
@@ -56,18 +56,57 @@ export function expectedCounts() {
   };
 }
 
-/** Makes the combine call answer from the fixture (no Pyodide). Set before the first navigation. */
-export async function injectFixture(page: Page): Promise<void> {
+/**
+ * Makes the combine call answer from the fixture (no Pyodide). Set before the first navigation.
+ * Every combine call reads the fixture once; `combineCalls` counts those reads.
+ */
+export async function injectFixture(page: Page, fixture: unknown = COMBINE_FIXTURE): Promise<void> {
   await page.addInitScript((fixture) => {
-    (globalThis as unknown as { __combineFixture: unknown }).__combineFixture = fixture;
-  }, COMBINE_FIXTURE);
+    const g = globalThis as unknown as { __combineCalls: number };
+    g.__combineCalls = 0;
+    Object.defineProperty(globalThis, "__combineFixture", {
+      configurable: true,
+      get() {
+        g.__combineCalls += 1;
+        return fixture;
+      },
+    });
+  }, fixture);
+}
+
+/** How many layouts the page has asked for since it loaded (with injectFixture). */
+export async function combineCalls(page: Page): Promise<number> {
+  return page.evaluate(() => (globalThis as unknown as { __combineCalls: number }).__combineCalls);
+}
+
+/** The farm profile stored under *id* in IndexedDB, as the store wrote it; undefined if none. */
+export async function storedProfile(page: Page, id = EXAMPLE_ID): Promise<Record<string, unknown> | undefined> {
+  return page.evaluate(async (id) => {
+    const db = await new Promise<IDBDatabase>((ok, fail) => {
+      const req = indexedDB.open("farm-production", 1);
+      req.onsuccess = () => ok(req.result);
+      req.onerror = () => fail(req.error);
+    });
+    const record = await new Promise<{ profile: Record<string, unknown> } | undefined>((ok, fail) => {
+      const req = db.transaction("profiles").objectStore("profiles").get(`profile:${id}`);
+      req.onsuccess = () => ok(req.result as { profile: Record<string, unknown> } | undefined);
+      req.onerror = () => fail(req.error);
+    });
+    db.close();
+    return record?.profile;
+  }, id);
 }
 
 /** Stores a farm profile in IndexedDB as the store does; needs a page of this origin (goes to "./" first). */
-export async function seedProfile(page: Page, profile: Record<string, unknown>, id = EXAMPLE_ID): Promise<void> {
+export async function seedProfile(
+  page: Page,
+  profile: Record<string, unknown>,
+  id = EXAMPLE_ID,
+  updated = Date.now(),
+): Promise<void> {
   await page.goto("./");
   await page.evaluate(
-    async ({ id, profile }) => {
+    async ({ id, profile, updated }) => {
       const db = await new Promise<IDBDatabase>((ok, fail) => {
         const req = indexedDB.open("farm-production", 1);
         req.onupgradeneeded = () => {
@@ -78,12 +117,12 @@ export async function seedProfile(page: Page, profile: Record<string, unknown>, 
       });
       await new Promise<void>((ok, fail) => {
         const tx = db.transaction("profiles", "readwrite");
-        tx.objectStore("profiles").put({ id, profile, updated: Date.now() }, `profile:${id}`);
+        tx.objectStore("profiles").put({ id, profile, updated }, `profile:${id}`);
         tx.oncomplete = () => ok();
         tx.onerror = () => fail(tx.error);
       });
       db.close();
     },
-    { id, profile },
+    { id, profile, updated },
   );
 }

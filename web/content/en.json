@@ -13,18 +13,31 @@
     "language": "Magyar nyelvű oldal",
     "theme": "Toggle dark mode",
     "top": "Back to top",
-    "profiles": "My farms"
+    "profiles": "My farms",
+    "home": "Home",
+    "editor": "Editor",
+    "exampleMaps": "Example maps"
   },
   "home": {
-    "title": "Farm layout and production plan for every level",
-    "intro": "For every player level: where to place the buildings in production blocks, what to do at each login and what to produce. Each recommendation is for a player who bought nothing beyond the level (level defaults, no mastery, barn and silo not set), laid out on the starting farm area.",
-    "notPlacedNote": "From about level 36 on, not every block fits on the starting farm area; the level cards mark them. Which farm plots to unlock comes in a later version.",
-    "pickerTitle": "Go to a level",
-    "allLevels": "All levels",
-    "cardBlocks": "{n} blocks",
-    "cardLogin": "{n} logins a day",
-    "cardNew": "New: {names}",
-    "cardNotPlaced": "{n} not placed"
+    "heroTitle": "Plan your Hay Day farm on a map",
+    "heroPitch": "Lay out your farm on a map and arrange it your way: let the planner suggest a layout, then make it yours.",
+    "ctaEditor": "Open the editor",
+    "ctaMaps": "Example maps",
+    "heroAlt": "Drawing of a small farm with a barn, a silo, fields and a tree",
+    "mapTitle": "A look at a farm",
+    "mapText": "The planner's layout for level {n}: production blocks and the roads between them. Every example map shows one level.",
+    "mapAlt": "Farm layout for level {n}",
+    "mapLink": "Open level {n}",
+    "featuresTitle": "What you can do",
+    "mapFeatureTitle": "Your own map",
+    "mapFeatureText": "Describe your farm on a map: its area, fields and buildings.",
+    "layoutFeatureTitle": "Automatic layout",
+    "layoutFeatureText": "The planner groups buildings into blocks and places them on the map for you.",
+    "manualFeatureTitle": "Arrange it your way",
+    "manualFeatureText": "Move blocks and buildings where you like them best.",
+    "soon": "Soon (v3.2)",
+    "tipsFeatureTitle": "Suggestions",
+    "tipsFeatureText": "A few optional tips for your level, including login ideas, tucked away until you want them."
   },
   "picker": {
     "label": "Level",
@@ -37,23 +50,7 @@
     "next": "Next level: {n}",
     "keyBlocks": "Blocks",
     "keyBuildings": "Buildings",
-    "keyLogins": "Logins per day",
-    "plan": "Plan summary",
-    "loginTimes": "Login times",
-    "dayGap": "Between logins by day",
-    "nightGap": "Night break",
-    "lastLogin": "Last login of the day ({time}): start the long items",
     "loginsPerDay": "Logins per day",
-    "productionHours": "Production hours per hour",
-    "fieldsUsed": "Fields used",
-    "fieldsOf": "{used} of {owned}",
-    "trees": "Trees and bushes to plant:",
-    "external": "Bought or caught outside the plan, per day:",
-    "logins": "At each login",
-    "loginsHint": "Open a building to see what to do there at each login.",
-    "everyN": "1 every {n} logins",
-    "slots": "{n} slots",
-    "items": "{n} items",
     "layout": "Farm layout",
     "notPlaced": "{n} block(s) do not fit on the starting farm area: {names}. A recommendation of farm plots to unlock comes in a later version.",
     "layoutAlt": "Farm layout for level {n}",
@@ -75,26 +72,25 @@
     "flowsIn": "Goods per hour from:",
     "flowsOut": "Goods per hour to:",
     "notPlacedDetail": "This block does not fit on the starting farm area.",
-    "upcoming": "Coming in the next {n} levels",
-    "upcomingItem": "Level {level}: {name} +{count}",
     "nextLevel": "Next: level {n}",
-    "nextLevelText": "What the plan and the layout look like one level later.",
-    "tabs": "Level pages",
-    "tabLayout": "Farm layout",
-    "tabPlan": "Production plan",
-    "planTitle": "Level {n}: production plan",
-    "planBrief": "The plan in brief",
-    "openPlan": "Open the production plan",
+    "nextLevelText": "What the example map looks like one level later.",
     "mainPath": "Main path",
     "sidePath": "Side path",
     "decorationBand": "Decoration band",
     "designZone": "Design zone",
     "weightedFlow": "Weighted flow distance",
-    "weightedFlowHint": "sum of goods per hour × tiles apart between blocks; lower is better"
+    "weightedFlowHint": "sum of goods per hour × tiles apart between blocks; lower is better",
+    "suggestions": "Suggestions",
+    "suggestionsHint": "A few login and task tips for this level. Open to see them.",
+    "suggestWindow": "Between {first} and {last}",
+    "suggestLast": "Last login of the day",
+    "suggestLastText": "Start the long items then: they finish overnight.",
+    "suggestTips": "Start at the last login",
+    "suggestNote": "Worked out for the level defaults. Full production planning stays in the command-line tool."
   },
   "profiles": {
     "title": "My farms",
-    "intro": "Describe your own farm and get its production plan. Every value starts from the level default: change only what differs on your farm. The farms stay in this browser; export them as JSON for a backup.",
+    "intro": "Describe your own farm for the layout: the level, the buildings you own and your fields. Every value starts from the level default: change only what differs on your farm. The farms stay in this browser; export them as JSON for a backup.",
     "list": "Farm profiles",
     "empty": "No farm profile yet. Create one below.",
     "newTitle": "New farm profile",
@@ -110,18 +106,13 @@
     "remove": "Delete",
     "confirmRemove": "Delete the farm profile \"{name}\"? Export it first if you want to keep it.",
     "importError": "Import failed: {error}",
-    "storage": "Storage, fields and fishing",
     "barn": "Barn capacity",
     "silo": "Silo capacity",
     "fields": "Fields owned",
     "fishing": "Fishing spots unlocked",
     "notSet": "not set",
     "recommended": "planner sets",
-    "loginWindow": "Daily logins",
-    "start": "First login",
-    "end": "Last login",
     "logins": "Logins per day",
-    "suggested": "planner sets",
     "groups": {
       "production": "Production buildings",
       "animal": "Animals",
@@ -136,20 +127,12 @@
       "animals": "Animals",
       "beehives": "Beehives"
     },
-    "calculate": "Calculate the plan",
-    "calculating": "Calculating…",
     "loading": "Loading the planner ({stage}): the first time downloads about 25 MB.",
     "stages": {
       "runtime": "Python",
       "packages": "packages",
       "core": "planner"
     },
-    "timing": "Planner loaded in {load} s, plan in {plan} s.",
-    "planFor": "Plan for {name}",
-    "stale": "The farm profile changed since this plan: calculate again.",
-    "layout": "Layout",
-    "layoutOf": "Layout of {name}",
-    "warnings": "Notes from the planner",
     "notes": {
       "storageNotSet": "{storage} is not set: the plan ignores storage.",
       "fieldsOver": "{value} fields set, but only {max} are available at level {level}.",
@@ -162,7 +145,6 @@
       "unknownLocation": "{location}: unknown building, ignored.",
       "siloFull": "The fruit of the trees and bushes takes {fixed} silo places per login, more than the {room} meant for production."
     },
-    "error": "The plan failed: {error}",
     "levelDefault": "level default ({value})",
     "importRefused": "The file was not imported, nothing was stored. Invalid values:",
     "validation": {
@@ -170,15 +152,14 @@
       "range": "Between {min} and {max}",
       "max": "At most {max} at level {level}",
       "min": "At least {min}",
-      "step": "In steps of {step} ({min}, {next}, …)",
       "summary": "{n} fields are invalid"
     },
     "legend": {
       "title": "Legend",
       "empty": "An empty field means:",
       "levelDefault": "a grey number: the level default",
-      "recommended": "“planner sets”: the planner works the number out (fields, trees, bushes, logins)",
-      "notSet": "“not set”: no limit; without barn and silo the plan ignores storage"
+      "recommended": "“planner sets”: the layout planner works the number out (trees, bushes)",
+      "notSet": "“not set”: no limit"
     },
     "concepts": {
       "copies": {
@@ -186,45 +167,10 @@
         "name": "Owned",
         "help": "How many you own: copies of a building or animal shelter, or planted trees and bushes."
       },
-      "slots": {
-        "keyword": "Slots",
-        "name": "Slots",
-        "help": "Production slots of one copy of the building, from 1 up to its maximum."
-      },
-      "stars": {
-        "keyword": "Stars",
-        "name": "Mastery stars",
-        "help": "Mastery stars of the building, 0 to 3."
-      },
-      "animals": {
-        "keyword": "Animals",
-        "name": "Animals",
-        "help": "Animals in the shelters, at most the places the copies give."
-      },
-      "beehives": {
-        "keyword": "Beehives",
-        "name": "Beehives",
-        "help": "Beehives of the beehive tree, 1 to 4."
-      },
       "fields": {
         "keyword": "Fields",
         "name": "Fields owned",
         "help": "Fields you own; the level sets the maximum."
-      },
-      "fishing": {
-        "keyword": "Fishing spots",
-        "name": "Fishing spots unlocked",
-        "help": "Fishing spots you have unlocked, 0 to 15."
-      },
-      "logins": {
-        "keyword": "Logins",
-        "name": "Logins per day",
-        "help": "Logins per day inside the login window, 1 to 24. Empty: the planner sets it."
-      },
-      "loginWindow": {
-        "keyword": "Daily logins",
-        "name": "Login window",
-        "help": "First and last login of the day; the planner spreads the logins between them."
       },
       "export": {
         "keyword": "Export",
@@ -240,13 +186,10 @@
         "keyword": "Invalid",
         "name": "Invalid value",
         "help": "A value outside the rules; it is not stored."
-      },
-      "loading": {
-        "keyword": "Loading",
-        "name": "Loading the planner",
-        "help": "The planner is loading (first time only)."
       }
-    }
+    },
+    "editor": "Open in the editor",
+    "editorOf": "{name}: open in the editor"
   },
   "actions": {
     "collect": "Collect",
@@ -267,28 +210,29 @@
   },
   "how": {
     "title": "How it works",
-    "intro": "The site is computed in four steps from public game data. The same steps run on your own computer with your own farm.",
-    "graphTitle": "Graph",
-    "graphText": "Locations, goods and recipes from the Hay Day Wiki become a weighted directed graph: what each building needs and where its goods go.",
+    "intro": "A farm layout takes four steps. They run on public game data, and the same steps work on your own farm.",
+    "mapTitle": "Map",
+    "mapText": "You start from a map of the farm area. The example maps use the starting farm area; in the editor you describe your own.",
     "blocksTitle": "Blocks",
     "blocksText": "Buildings that trade a lot of goods form a named production block around an anchor building, with its own fields for the crops it uses.",
-    "layoutTitle": "Layout",
-    "layoutText": "The blocks are packed onto the farm area, the strongest goods flows close together, and paths connect them to the barn and the silo.",
-    "planTitle": "Plan",
-    "planText": "A linear program chooses what to produce with the level's buildings, slots and fields, and turns it into actions for each login.",
+    "layoutTitle": "Automatic layout",
+    "layoutText": "The blocks are packed onto the map, the strongest goods flows close together, and paths connect them to the barn and the silo.",
+    "manualTitle": "Manual arrangement",
+    "manualText": "Then you move blocks and buildings where you want them. Coming soon (v3.2).",
+    "planNote": "Optional: for each level the site also shows a few login and task suggestions, based on the same data. The layout never depends on them.",
     "more": "Every tool in detail:",
     "docs": "tool documentation"
   },
   "usage": {
     "title": "Usage",
-    "intro": "The web app shows the plans for every level and keeps your own farms in this browser. The command-line tools compute the same plans on your own computer.",
+    "intro": "Use the web app to plan your farm layout on a map. The command-line tools do the same on your own computer.",
     "webTitle": "Web app",
-    "levelsTitle": "Level pages",
-    "levelsText": "The farm layout and the production plan for every level: the blocks, the logins per day and what to do at each login.",
-    "levelsLink": "All levels",
-    "farmsTitle": "My farms",
-    "farmsText": "Describe your own farm: its level, buildings and slots. Each farm keeps its own plan; the farms are stored in this browser only.",
-    "farmsLink": "Open My farms",
+    "editorTitle": "Editor",
+    "editorText": "Your own farm: describe its map, then let the planner lay it out. Your farms are stored in this browser only.",
+    "editorLink": "Open the editor",
+    "mapsTitle": "Example maps",
+    "mapsText": "A farm layout for every level, with the blocks and the new buildings. A collapsed panel below the map holds a few suggestions.",
+    "mapsLink": "All example maps",
     "exportTitle": "Export: the backup",
     "exportText": "The browser may delete the data it keeps for this site. Export your farms to a file after each change, keep the file, and import it to restore a farm.",
     "iosTitle": "iPhone and iPad: add to the Home Screen",
@@ -327,18 +271,47 @@
   },
   "farmLayout": {
     "title": "Farm layout",
-    "intro": "The layout of this farm on its map: production blocks, paths and decorations. The production plan is on My farms.",
     "back": "Back to My farms",
     "calculating": "Calculating the layout…",
-    "noId": "No farm profile is selected. Open one from My farms.",
-    "unknownId": "This farm profile is not in this browser. Open one from My farms, or import its file there.",
+    "recalculating": "Recalculating the layout…",
     "invalid": "This farm profile has invalid values, so no layout is calculated. Fix them on My farms:",
     "error": "The layout could not be calculated: {error}",
     "mapAlt": "Layout of {name}",
     "summary": "Summary",
     "blocks": "Blocks",
     "notPlaced": "Blocks not placed",
-    "logins": "Logins per day",
-    "notes": "Notes ({n})"
+    "notes": "Notes ({n})",
+    "moved": "The farm layout is now part of the editor.",
+    "openEditor": "Open the editor"
+  },
+  "editor": {
+    "title": "Farm editor",
+    "intro": "Your own farm on its map: unlock or lock plots, and the layout follows at once. Everything stays in this browser.",
+    "picker": "Farm profile",
+    "manage": "Manage farm profiles",
+    "loading": "Loading the farm profiles…",
+    "none": "There is no farm profile in this browser yet. Create one first, then come back here to edit its map.",
+    "create": "Create a farm profile",
+    "unknownId": "This farm profile is not in this browser. Pick another one, or import its file on the farm profiles page.",
+    "plots": "Plots",
+    "plotsHint": "Click a plot, or reach it with Tab and press Enter or Space, to unlock or lock it. The starting land is always unlocked.",
+    "unlockedCount": "Unlocked plots",
+    "lockedPlot": "Locked plot",
+    "unlockedPlot": "Unlocked plot",
+    "basePlot": "Starting land",
+    "plotSwitch": "Plot {plot} unlocked",
+    "unlockedNow": "Plot {plot} unlocked and saved.",
+    "lockedNow": "Plot {plot} locked and saved.",
+    "saveError": "The change could not be saved: {error}"
+  },
+  "levelsList": {
+    "title": "Example maps",
+    "intro": "A farm layout for every player level: the production blocks and the buildings each level adds. Open one to explore its map.",
+    "notPlacedNote": "From about level 36 on, not every block fits on the starting farm area; the cards mark them.",
+    "pickerTitle": "Go to a level",
+    "allLevels": "All levels",
+    "cardBlocks": "{n} blocks",
+    "cardNew": "New: {names}",
+    "cardNotPlaced": "{n} not placed"
   }
 }
