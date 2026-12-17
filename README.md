@@ -9,7 +9,7 @@ Planning is organised in two layers:
 - **Functional planning** (always active): production logic, blocks, quantities, schedules, capacities and processing order.
 - **Design planning** (optional): decorative elements, walkable paths between blocks, and aesthetic placement that still respects the functional constraints.
 
-**Status:** v2.5 is released (validated farm profile form, concept icons, own-made item drawings, WCAG 2.2 AA checked, a static site in English and Hungarian with the layout of every level, 405 tests). Direction change decided (v3.0): the web becomes a farm map editor and layout planner with a landing page, an editor, example maps and one collapsed suggestion panel; the Production Planner and the Combiner stay in the CLI. Next: v3.0, see the [roadmap](docs/roadmap.md), the [v2 design](docs/v2-design.md) and the [changelog](CHANGELOG.md).
+**Status:** v3.0 is released: the web is a farm map editor and layout planner: a landing page, an editor (`/editor/`, plots unlocked by click on the farm view of a farm profile), example maps for every level and one collapsed suggestion panel; the plan page and login settings left the web, the Production Planner and the Combiner stay in the CLI (410 tests). Next: v3.1 (automatic layout on the own map), see the [roadmap](docs/roadmap.md), the [v2 design](docs/v2-design.md) and the [changelog](CHANGELOG.md).
 
 **New here? Start with the [user guide](docs/user-guide.md).**
 

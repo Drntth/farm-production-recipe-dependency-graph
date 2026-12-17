@@ -4,6 +4,8 @@ One entry per version. The version is kept in `pyproject.toml`; the details of e
 
 ## [Unreleased]
 
+## [3.0.0] - 2026-12-17
+
 - Direction change (v3.0.0): the project becomes a farm map editor and layout planner (about 80 % editor, 20 % suggestions); the v2.6 layout view is folded into v3.0.0; v3.1 automatic layout, v3.2 manual arranger, v3.3 plot recommendation, v3.4 relocation / templates / offline; the old v3.0 / v4.0 become v4.0 / v5.0; decisions in `docs/v2-design.md`.
 - Web (removed): the plan tab of the level pages (`/levels/N/plan/` redirects to `/levels/N/` through small redirect pages that keep the base), the plan section and Calculate button of My farms and the worker's `plan` message; the farm profile form keeps only name, level, `fields_owned` and `locations.*.owned` (the profile check lost its unused `step` rule and message). Fields of old profiles that the form no longer shows stay untouched in the stored and exported JSON, are not shown or checked on the web and are validated by the core when it combines. `plan_farm_profile` stays in Python and the CLI.
 - Web: level pages are example maps (header, farm view, block list, a closed suggestion panel, back link to `/levels/`); new `/levels/` lists them.
