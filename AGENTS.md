@@ -4,9 +4,9 @@ Instructions for coding agents working in this repository. `CLAUDE.md` is a syml
 
 Commit prefix: [HAYDAY-PROJECT]
 
-The project analyses Hay Day production chains. It turns locations, resources and recipes into a weighted directed graph (NetworkX). From that graph it forms named production blocks for the farm layout and plans production quantities. Overview: `README.md`; how each tool works: `docs/tools/`.
+The project is a farm map editor and layout planner for Hay Day farms; production and login planning is a secondary CLI feature and a small suggestion panel on the web. It analyses Hay Day production chains: it turns locations, resources and recipes into a weighted directed graph (NetworkX). From that graph it forms named production blocks for the farm layout and plans production quantities. Overview: `README.md`; how each tool works: `docs/tools/`.
 
-- Milestones v0.3-v2.5 are done (v2.5 released as v2.5.0); what each brought is in `docs/roadmap.md`. Next: **v2.6** (layout view of a farm profile); the interface rules are in `docs/ui-design.md`, the v2+ sub-versions are in `docs/roadmap.md`, the web app design and its decisions in `docs/v2-design.md`.
+- Milestones v0.3-v2.5 are done (v2.5 released as v2.5.0); what each brought is in `docs/roadmap.md`. Next: **v3.0** (direction change: the web becomes a map editor and layout planner, see `docs/roadmap.md`); the interface rules are in `docs/ui-design.md`, the web app design and its decisions in `docs/v2-design.md`.
 - The values the wiki lacks are measured or accepted estimates in `docs/wiki-gaps.md`.
 
 ## Read first

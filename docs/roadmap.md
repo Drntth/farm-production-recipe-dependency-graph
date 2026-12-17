@@ -2,7 +2,7 @@
 
 Milestones with their items. Changes per released version: [CHANGELOG.md](../CHANGELOG.md).
 
-**Current status:** v2.5 is released as v2.5.0 (405 tests, 203 Vitest and 176 Playwright checks passing): the web app follows `docs/ui-design.md`: the farm profile form accepts only valid values (dropdowns, button rows, a linked error summary, refused imports), concept icons with a legend, own-made item drawings, a web-first Usage page, the last export and an export reminder on each profile, and an axe check (WCAG 2.2 A/AA) on every page. v2.4 is released as v2.4.0: the "My farms" page keeps farm profiles in the browser (IndexedDB, JSON export and import) and plans them with the unchanged Python core in Pyodide; the form fits a phone and a tablet, the planner's notes follow the page language, and live-site tests run after each deploy. v2.3 is released as v2.3.0: the level page is the farm layout in an interactive farm view (pan and zoom, blocks and cards highlight each other, a detail panel), the plan has its own page with the summary first and the login actions per building collapsed, the planner spreads the logins over a daily login window (default 07:00-23:00, one long night gap), and sections fade in on scroll. v2.2 is released as v2.2.0: the site follows the portfolio design with its own summer farm palette and barn logo, has English and Hungarian pages, a menu (Levels, How it works, Usage) and card grids on the home and level pages. v2.0 (Core API and data model): the tools run through entry points without file IO, the farm map is split into the base map and a profile map, a farm profile holds one farm in one file, the input files carry `schema_version`, and `python -m src bundle` writes the data bundle. v2.0.1: the map editor reads and writes the base map and the profile map. v2.1 (static site and level recommendations) is done: `python -m src recommend` precomputes levels 1-100 and the site in `web/` shows them (377 tests). Next: v2.6 (layout view), see [v2-design.md](v2-design.md).  
+**Current status:** v2.5 is released as v2.5.0 (405 tests, 203 Vitest and 176 Playwright checks passing): the web app follows `docs/ui-design.md`: the farm profile form accepts only valid values (dropdowns, button rows, a linked error summary, refused imports), concept icons with a legend, own-made item drawings, a web-first Usage page, the last export and an export reminder on each profile, and an axe check (WCAG 2.2 A/AA) on every page. v2.4 is released as v2.4.0: the "My farms" page keeps farm profiles in the browser (IndexedDB, JSON export and import) and plans them with the unchanged Python core in Pyodide; the form fits a phone and a tablet, the planner's notes follow the page language, and live-site tests run after each deploy. v2.3 is released as v2.3.0: the level page is the farm layout in an interactive farm view (pan and zoom, blocks and cards highlight each other, a detail panel), the plan has its own page with the summary first and the login actions per building collapsed, the planner spreads the logins over a daily login window (default 07:00-23:00, one long night gap), and sections fade in on scroll. v2.2 is released as v2.2.0: the site follows the portfolio design with its own summer farm palette and barn logo, has English and Hungarian pages, a menu (Levels, How it works, Usage) and card grids on the home and level pages. v2.0 (Core API and data model): the tools run through entry points without file IO, the farm map is split into the base map and a profile map, a farm profile holds one farm in one file, the input files carry `schema_version`, and `python -m src bundle` writes the data bundle. v2.0.1: the map editor reads and writes the base map and the profile map. v2.1 (static site and level recommendations) is done: `python -m src recommend` precomputes levels 1-100 and the site in `web/` shows them (377 tests). Direction change (decided 2026-12-15): the site had drifted toward production and login planning; it becomes a farm map editor and layout planner (about 80%), with a small suggestion panel (logins, a few task tips) as the supplement (about 20%). The v2.6 layout view of a farm profile was built (commits exist, not released) and is folded into v3.0. Next: **v3.0** (direction change), see below and [v2-design.md](v2-design.md).  
 Current data set (every wiki level, up to 126): 86 locations (19 tree / bush kinds incl. the nectar and peanut bush, the squirrel house), 418 resources, 354 recipes, 228 fields over 150 levels, 80 building / shelter copies. At level 56: 48 locations (8 tree / bush kinds incl. the nectar bush, 2 storage: barn and silo, 6 fixed, 5 on the fishing lake), 167 resources, 135 recipes (incl. 9 animal feeding recipes), 84 fields over 28 levels, 52 building / shelter copies. Every raw good has a growth time, every recipe has a base time (and a 3-star time where mastery applies), and every movable location has a footprint.  
 The Layout Planner (`python -m src.layout`) arranges 15 named blocks for level 56 (including the Storage block with the barn and silo) on the unlocked plots of the measured farm.  
 The Production Planner (`python -m src.planner`) suggests the logins per day in the player's login window and writes the quantities, recommendations and actions per login to `output/schedule.json` / `schedule.md`.  
@@ -232,34 +232,41 @@ Target architecture, measurements and decisions: [v2-design.md](v2-design.md). E
 - [x] Hungarian game item names: decided against; the game has no Hungarian language, so game item names stay English on every page and every other text of the site is in both languages (see [v2-design.md](v2-design.md))
 - Done: `docs/ui-design.md` exists; the form accepts only valid values; Playwright passes on phone, tablet and desktop in both languages and themes with no sideways scroll, also with large text; the live-site tests pass after the deploy
 
-### v2.6 - Layout view
+### v3.0 - Direction change
 
-- [ ] Layout and combined plan of a farm profile on its base map and profile map, in the v2.3 interactive farm view: blocks, paths, block cards, weighted flow distance
-- Done: the web view matches `combined.svg` for the example profile
+- [ ] The v2.6 layout view (built, not released) is the base: `FarmView` and the profile layout page stay and are folded into this release
+- [ ] Web removal: the plan page (`/levels/N/plan/`), the login sections, the Pyodide plan (`plan` worker message) and the plan fields of the farm profile form; the Production Planner and the Combiner stay in the Python core and the CLI
+- [ ] The farm profile form keeps only what the layout needs: level, building copies (`locations.*.owned`) and fields (`fields_owned`); slots, mastery, barn / silo, fishing and login settings go; suggestions use the level defaults
+- [ ] One collapsed suggestion panel (`<details>`, closed by default) below the map: small cards with logins per day and a few task tips, from the level's precomputed data
+- [ ] Landing home page: a welcoming, modern page with an own SVG illustration in the style of the item drawings, a live mini farm view of an example level and 3-4 feature cards (map, layout, manual arrangement, suggestions); no game screenshot or asset
+- [ ] Menu: Home / Editor / Example maps / How it works / Usage; the level pages are the example maps (map only plus the collapsed suggestion panel)
+- [ ] Editor skeleton at `/editor/`: profile picker, farm view and plot unlock by click; the map editor core (`CORE-START` / `CORE-END`) as a web module, tested with Vitest
+- Done: no plan page or login section on the web; the home page, the menu, the suggestion panel and the editor skeleton work in both languages; Playwright passes on phone, tablet and desktop; the live-site tests pass after the deploy
 
-### v2.7 - Map editor, part 1
+### v3.1 - Automatic layout on the own map
 
-- [ ] The map editor core (`CORE-START` / `CORE-END`) as a module in the web app, tested with Vitest
 - [ ] Profile map editing on the web: unlocked plots, `design` zones, current farm; the base map is still measured in the old HTML editor
+- [ ] Automatic layout on the own map in the editor
+- [ ] Measure the editor timing budgets of `web/tests/perf.spec.ts` (`npm run test:perf`; since v3.0 it times the editor layout, and its budgets of 45 s cold and 35 s after a reload are estimates)
 - Done: a profile map edited on the web gives the same layout as the same map from the old editor
 
-### v2.8 - Plot recommendation
+### v3.2 - Manual arranger
+
+- [ ] Free drag of blocks and items with mouse and touch
+- [ ] "Check" button: overlaps, path network and weighted flow distance from the core
+- Done: a dragged layout survives export / import; "Check" matches the CLI on the same layout
+
+### v3.3 - Plot recommendation
 
 - [ ] Per-plot unlock cost (supplies, permits) scraped from the wiki into `data/`; empty where the wiki lists none (`special_2018`)
 - [ ] Smallest connected set of plots, unlockable in game order, that fits the blocks of a level or farm profile; fewer plots win ties, then the lower unlock cost
 - [ ] Level recommendations laid out on the recommended plots; the farm profile view lists the plots worth unlocking
 - Done: tests on small maps check connectivity, the unlock rule and minimality
 
-### v2.9 - Interactive layout editor
-
-- [ ] Free drag of blocks and items with mouse and touch
-- [ ] "Check" button: overlaps, path network and weighted flow distance from the core
-- Done: a dragged layout survives export / import; "Check" matches the CLI on the same layout
-
-### v2.10 - Relocation, templates, offline
+### v3.4 - Relocation, templates, offline
 
 - [ ] Relocation plan and design templates on the web
-- [ ] PWA: offline use, Pyodide files cached by a Service Worker
+- [ ] PWA: offline use, service-worker caching of the site files (and of Pyodide files if the web still uses them)
 - [ ] A data or core update reaches cached pages and stored farm profiles: version check, stored profiles migrated against the new data (removed or renamed locations, a new maximum level)
 - [ ] The old HTML map editor retired once base map measuring works on the web
 - Done: the app works offline after the first visit
@@ -269,14 +276,14 @@ Target architecture, measurements and decisions: [v2-design.md](v2-design.md). E
 - [ ] scipy → `highspy` for the linear program (~0.9 MB instead of ~13.9 MB); needs approval as a new dependency
 - Done: the plan is identical to the scipy run on every level-default profile
 
-### v3.0 - Public, no login
+### v4.0 - Public, no login
 
 - [ ] Legal pages (Fan Content Policy, CC BY-SA, privacy), performance budget and an accessibility audit (the baseline is v2.5)
 - [ ] Moving farm profiles between devices: JSON file / QR export; a Cloudflare Worker + D1 with client-side encryption only if needed
 
-### v4.0 - Optional login
+### v5.0 - Optional login
 
-- [ ] Auth and database (Supabase or Cloudflare D1, decided when planned), several farms, sharing by link, migration from the v3 storage
+- [ ] Auth and database (Supabase or Cloudflare D1, decided when planned), several farms, sharing by link, migration from the v4 storage
 
 ### Ideas without a version
 

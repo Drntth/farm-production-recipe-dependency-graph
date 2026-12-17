@@ -1,6 +1,6 @@
 # Farm Production Graph
 
-A graph-based system for analysing Hay Day production chains, designing farm layouts around reusable production blocks, and generating capacity-aware production schedules.
+A farm map editor and layout planner for Hay Day farms: it lays out named production blocks on the farm map automatically (and, later, by hand), based on a graph of the game's production chains. Production and login planning is a secondary feature: a CLI tool, and a small suggestion panel on the web.
 
 The system converts locations, resources and recipes into a weighted directed graph. From this graph it identifies tightly coupled production blocks, supports expansion-friendly arrangement of the farm, and, using only static player data, produces practical production quantities and login schedules.
 
@@ -9,7 +9,7 @@ Planning is organised in two layers:
 - **Functional planning** (always active): production logic, blocks, quantities, schedules, capacities and processing order.
 - **Design planning** (optional): decorative elements, walkable paths between blocks, and aesthetic placement that still respects the functional constraints.
 
-**Status:** v2.5 released: the web app follows its interface rules (validated farm profile form with dropdowns and button rows, concept icons, own-made item drawings, a web-first Usage page, the last export and an export reminder, WCAG 2.2 AA checked by axe); on top of v2.4 (the "My farms" page keeps farm profiles in the browser and plans them with the Python core in Pyodide, on phones and tablets too), on top of v2.3 (layout and plan on separate pages, interactive farm view with block details, logins in a daily login window), on top of v2.2 (site design, two languages, menu and card grids), a local command-line platform (405 tests, CI on every push) and a static site in English and Hungarian with the plan and layout of every level (`web/`, GitHub Pages). It covers every wiki level of game version 1.73: the dependency graph, a farm layout of named production blocks with paths and design templates, a production plan with a login schedule, the combined plan, a relocation plan from the current farm, and a browser-based map editor. The map editor reads and writes the base map and the profile map (v2.0.1). Next: v2.6 (layout view of a farm profile), see the [roadmap](docs/roadmap.md), the [v2 design](docs/v2-design.md) and the [changelog](CHANGELOG.md).
+**Status:** v2.5 is released (validated farm profile form, concept icons, own-made item drawings, WCAG 2.2 AA checked, a static site in English and Hungarian with the layout of every level, 405 tests). Direction change decided (v3.0): the web becomes a farm map editor and layout planner with a landing page, an editor, example maps and one collapsed suggestion panel; the Production Planner and the Combiner stay in the CLI. Next: v3.0, see the [roadmap](docs/roadmap.md), the [v2 design](docs/v2-design.md) and the [changelog](CHANGELOG.md).
 
 **New here? Start with the [user guide](docs/user-guide.md).**
 

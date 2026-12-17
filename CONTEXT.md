@@ -75,6 +75,12 @@ _Not to be confused with_: recommendation (one count the plan proposes)
 
 **Plot recommendation** (v2, planned): the smallest connected set of plots, unlockable in game order, that fits the blocks of a level or a farm profile.
 
+**Suggestion panel** (v3.0): the collapsed panel below the map on the site (closed by default) with small cards: logins per day and a few task tips, from the level's precomputed data; the only production content left on the web.
+
+**Example map**: a level page of the site (v3.0): the farm view of a level recommendation with the collapsed suggestion panel; no own data.
+
+**Editor**: the web page `/editor/` (v3.0) where the player picks a farm profile, sees the farm view and unlocks plots by click; automatic layout (v3.1) and manual arrangement (v3.2) build on it.
+
 **Plot**: one farm expansion, numbered like the wiki, unlocked or not; the starting land is section `base`.
 
 **Usable tiles**: tiles the layout may use: unlocked plots, then only `buildable` zones (if any), minus `blocked` zones (and `design` zones when they are kept free).
