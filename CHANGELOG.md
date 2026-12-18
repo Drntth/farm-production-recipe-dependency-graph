@@ -4,6 +4,11 @@ One entry per version. The version is kept in `pyproject.toml`; the details of e
 
 ## [Unreleased]
 
+## [3.0.3] - 2026-12-18
+
+- Fix: My farms no longer drops an imported file picked before the level limits have loaded (a slow network); the import waits for them.
+- CI: the Pages `live-check` job generates the test fixtures first (`python -m src web-files`); without them no live test ran.
+
 ## [3.0.2] - 2026-12-18
 
 - Web: the home hero is a screenshot of the site's own editor (light and dark theme, phone crop) instead of a drawing; `npm run hero:screenshots` regenerates it offline.
