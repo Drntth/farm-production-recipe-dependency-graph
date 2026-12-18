@@ -4,6 +4,13 @@ One entry per version. The version is kept in `pyproject.toml`; the details of e
 
 ## [Unreleased]
 
+## [3.0.1] - 2026-12-18
+
+- Data: wiki data refreshed for game version 1.74 (`known_game_version` 1.74); no number changed; display names follow the wiki (capitals, Döner, plural goods titles).
+- Fix: stable ids after wiki renames: the normalizer drops accents (`doner_kebab_stand`, not `d_ner_kebab_stand`) and maps plural page titles to the old singular ids (`ID_ALIASES`).
+- Data: `caff_latte` / `caff_mocha` are now `caffe_latte` / `caffe_mocha` (the accent of Caffè is dropped instead of cut).
+- Docs: game update 1.74 in `docs/game-updates.md`; game facts rechecked (crops for coins, tree wilting, the 2026 expansion plots and their costs, plot unlock by adjacency, Fishing Skill, the new mastery perks); new open gaps in `docs/wiki-gaps.md`.
+
 ## [3.0.0] - 2026-12-17
 
 - Direction change (v3.0.0): the project becomes a farm map editor and layout planner (about 80 % editor, 20 % suggestions); the v2.6 layout view is folded into v3.0.0; v3.1 automatic layout, v3.2 manual arranger, v3.3 plot recommendation, v3.4 relocation / templates / offline; the old v3.0 / v4.0 become v4.0 / v5.0; decisions in `docs/v2-design.md`.

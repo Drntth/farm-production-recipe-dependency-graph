@@ -17,7 +17,7 @@
   },
   {
     "id": "chicken_feed",
-    "name": "Chicken feed",
+    "name": "Chicken Feed",
     "type": "processed_material",
     "unlock_level": 2,
     "source_location_id": "feed_mill"
@@ -47,7 +47,7 @@
   },
   {
     "id": "cow_feed",
-    "name": "Cow feed",
+    "name": "Cow Feed",
     "type": "processed_material",
     "unlock_level": 6,
     "source_location_id": "feed_mill"
@@ -69,7 +69,7 @@
   },
   {
     "id": "brown_sugar",
-    "name": "Brown sugar",
+    "name": "Brown Sugar",
     "type": "processed_material",
     "unlock_level": 7,
     "source_location_id": "sugar_mill"
@@ -135,14 +135,14 @@
   },
   {
     "id": "pig_feed",
-    "name": "Pig feed",
+    "name": "Pig Feed",
     "type": "processed_material",
     "unlock_level": 10,
     "source_location_id": "feed_mill"
   },
   {
     "id": "bacon_and_eggs",
-    "name": "Bacon and eggs",
+    "name": "Bacon and Eggs",
     "type": "processed_material",
     "unlock_level": 11,
     "source_location_id": "bbq_grill"
@@ -164,7 +164,7 @@
   },
   {
     "id": "white_sugar",
-    "name": "White sugar",
+    "name": "White Sugar",
     "type": "processed_material",
     "unlock_level": 13,
     "source_location_id": "sugar_mill"
@@ -201,14 +201,14 @@
   },
   {
     "id": "buttered_popcorn",
-    "name": "Buttered popcorn",
+    "name": "Buttered Popcorn",
     "type": "processed_material",
     "unlock_level": 16,
     "source_location_id": "popcorn_pot"
   },
   {
     "id": "sheep_feed",
-    "name": "Sheep feed",
+    "name": "Sheep Feed",
     "type": "processed_material",
     "unlock_level": 16,
     "source_location_id": "feed_mill"
@@ -280,7 +280,7 @@
   },
   {
     "id": "raspberry",
-    "name": "Raspberry",
+    "name": "Raspberries",
     "type": "crop",
     "unlock_level": 19,
     "source_location_id": "raspberry_bush",
@@ -316,7 +316,7 @@
   },
   {
     "id": "cherry",
-    "name": "Cherry",
+    "name": "Cherries",
     "type": "crop",
     "unlock_level": 22,
     "source_location_id": "cherry_tree",
@@ -376,7 +376,7 @@
   },
   {
     "id": "black_bean",
-    "name": "Black bean",
+    "name": "Black Bean",
     "type": "crop",
     "unlock_level": 25,
     "source_location_id": "field",
@@ -384,7 +384,7 @@
   },
   {
     "id": "chili_pepper",
-    "name": "Chili pepper",
+    "name": "Chili Pepper",
     "type": "crop",
     "unlock_level": 25,
     "source_location_id": "field",
@@ -392,7 +392,7 @@
   },
   {
     "id": "chili_popcorn",
-    "name": "Chili popcorn",
+    "name": "Chili Popcorn",
     "type": "processed_material",
     "unlock_level": 25,
     "source_location_id": "popcorn_pot"
@@ -421,7 +421,7 @@
   },
   {
     "id": "lamb_feed",
-    "name": "Lamb feed",
+    "name": "Lamb Feed",
     "type": "processed_material",
     "unlock_level": 25,
     "source_location_id": "feed_mill"
@@ -442,7 +442,7 @@
   },
   {
     "id": "blackberry",
-    "name": "Blackberry",
+    "name": "Blackberries",
     "type": "crop",
     "unlock_level": 26,
     "source_location_id": "blackberry_bush",
@@ -571,7 +571,7 @@
   },
   {
     "id": "roasted_tomatoes",
-    "name": "Roasted tomatoes",
+    "name": "Roasted Tomatoes",
     "type": "processed_material",
     "unlock_level": 30,
     "source_location_id": "bbq_grill"
@@ -607,14 +607,14 @@
   },
   {
     "id": "goat_feed",
-    "name": "Goat feed",
+    "name": "Goat Feed",
     "type": "processed_material",
     "unlock_level": 32,
     "source_location_id": "feed_mill"
   },
   {
     "id": "goat_milk",
-    "name": "Goat milk",
+    "name": "Goat Milk",
     "type": "animal_product",
     "unlock_level": 32,
     "source_location_id": "goat_yard",
@@ -622,21 +622,21 @@
   },
   {
     "id": "lamb_doner_wrap",
-    "name": "Lamb doner wrap",
+    "name": "Lamb döner wrap",
     "type": "processed_material",
     "unlock_level": 32,
     "source_location_id": "doner_kebab_stand"
   },
   {
     "id": "spicy_bean_doner",
-    "name": "Spicy bean doner",
+    "name": "Spicy bean döner",
     "type": "processed_material",
     "unlock_level": 32,
     "source_location_id": "doner_kebab_stand"
   },
   {
     "id": "blueberry_muffin",
-    "name": "Blueberry muffin",
+    "name": "Blueberry Muffin",
     "type": "processed_material",
     "unlock_level": 33,
     "source_location_id": "bakery"
@@ -658,7 +658,7 @@
   },
   {
     "id": "goat_cheese",
-    "name": "Goat cheese",
+    "name": "Goat Cheese",
     "type": "processed_material",
     "unlock_level": 33,
     "source_location_id": "dairy"
@@ -708,7 +708,7 @@
   },
   {
     "id": "strawberry",
-    "name": "Strawberry",
+    "name": "Strawberries",
     "type": "crop",
     "unlock_level": 34,
     "source_location_id": "field",
@@ -737,7 +737,7 @@
   },
   {
     "id": "baked_potato",
-    "name": "Baked potato",
+    "name": "Baked Potato",
     "type": "processed_material",
     "unlock_level": 35,
     "source_location_id": "bbq_grill"
@@ -759,7 +759,7 @@
   },
   {
     "id": "cacao",
-    "name": "Cacao",
+    "name": "Cacaos",
     "type": "crop",
     "unlock_level": 36,
     "source_location_id": "cacao_tree",
@@ -795,7 +795,7 @@
   },
   {
     "id": "spicy_pizza",
-    "name": "Spicy pizza",
+    "name": "Spicy Pizza",
     "type": "processed_material",
     "unlock_level": 37,
     "source_location_id": "bakery"
@@ -852,7 +852,7 @@
   },
   {
     "id": "potato_bread",
-    "name": "Potato bread",
+    "name": "Potato Bread",
     "type": "processed_material",
     "unlock_level": 39,
     "source_location_id": "bakery"
@@ -873,14 +873,14 @@
   },
   {
     "id": "honey_popcorn",
-    "name": "Honey popcorn",
+    "name": "Honey Popcorn",
     "type": "processed_material",
     "unlock_level": 40,
     "source_location_id": "popcorn_pot"
   },
   {
     "id": "fish_and_chips",
-    "name": "Fish and chips",
+    "name": "Fish and Chips",
     "type": "processed_material",
     "unlock_level": 41,
     "source_location_id": "bbq_grill"
@@ -894,7 +894,7 @@
   },
   {
     "id": "coffee_bean",
-    "name": "Coffee bean",
+    "name": "Coffee Beans",
     "type": "crop",
     "unlock_level": 42,
     "source_location_id": "coffee_bush",
@@ -915,7 +915,7 @@
     "source_location_id": "cake_oven"
   },
   {
-    "id": "caff_latte",
+    "id": "caffe_latte",
     "name": "Caffè latte",
     "type": "processed_material",
     "unlock_level": 43,
@@ -944,8 +944,8 @@
     "source_location_id": "net_maker"
   },
   {
-    "id": "caff_mocha",
-    "name": "Caffè mocha",
+    "id": "caffe_mocha",
+    "name": "Caffè Mocha",
     "type": "processed_material",
     "unlock_level": 45,
     "source_location_id": "coffee_kiosk"
@@ -960,7 +960,7 @@
   },
   {
     "id": "frutti_di_mare_pizza",
-    "name": "Frutti di Mare pizza",
+    "name": "Frutti di Mare Pizza",
     "type": "processed_material",
     "unlock_level": 45,
     "source_location_id": "bakery"
@@ -1248,7 +1248,7 @@
   },
   {
     "id": "tower_doner_supreme",
-    "name": "Tower doner supreme",
+    "name": "Tower döner supreme",
     "type": "processed_material",
     "unlock_level": 58,
     "source_location_id": "doner_kebab_stand"
