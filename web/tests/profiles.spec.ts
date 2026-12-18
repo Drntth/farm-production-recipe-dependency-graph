@@ -71,7 +71,13 @@ test("the form holds only level, copies and fields; no plan, each farm links to 
 });
 
 test("an old profile with the removed fields imports and keeps them untouched (hu)", async ({ page }) => {
+  // a slow network (the live site): the file is picked before the level limits arrive and must not be lost
+  await page.route("**/py/defaults.json", async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 1500));
+    await route.continue();
+  });
   await page.goto("hu/profiles/");
+  await page.waitForFunction(() => !document.querySelector("astro-island[ssr]"));
   const old = {
     schema_version: 1,
     name: "Régi",

@@ -79,7 +79,7 @@ node scripts/pyodide-smoke.mjs             # plan and layout in Pyodide vs. nati
 
 The farm profiles and the browser worker: [tools/browser-planner.md](tools/browser-planner.md).
 
-Deploy: `.github/workflows/pages.yml` runs after a green CI run of a push to `main`. It computes levels 1-100, runs `python -m src web-files`, builds `web/dist` and deploys it to GitHub Pages. One-time setting in the repository: Settings → Pages → Source "GitHub Actions". The generated recommendations are not committed. After the deploy its `live-check` job runs every Playwright test against the live site with `SITE_URL`, checks that `version.json` holds the deployed commit, and writes the mobile timing into the run summary; it needs the network, so it runs with `continue-on-error`: check its result after each deploy.
+Deploy: `.github/workflows/pages.yml` runs after a green CI run of a push to `main`. It computes levels 1-100, runs `python -m src web-files`, builds `web/dist` and deploys it to GitHub Pages. One-time setting in the repository: Settings → Pages → Source "GitHub Actions". The generated recommendations are not committed. After the deploy its `live-check` job runs `python -m src web-files` (the tests read the example farm profile's offline result) and then every Playwright test against the live site with `SITE_URL`, checks that `version.json` holds the deployed commit, and writes the mobile timing into the run summary; it needs the network, so it runs with `continue-on-error`: check its result after each deploy.
 
 ## Automated checks instead of manual ones
 

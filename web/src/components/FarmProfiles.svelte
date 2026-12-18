@@ -114,9 +114,12 @@
   });
   const errorList = $derived(Object.values(errors));
 
+  /** the first load (level limits, stored profiles); an import waits for it instead of being dropped */
+  let loading: Promise<void> | undefined;
+
   onMount(() => {
     const tick = setInterval(() => (now = Date.now()), 60_000);
-    (async () => {
+    loading = (async () => {
       const response = await fetch(url("py/defaults.json"));
       defaults = (await response.json()) as Defaults;
       records = await store.list();
@@ -195,7 +198,9 @@
     const input = event.currentTarget as HTMLInputElement;
     const file = input.files?.[0];
     input.value = "";
-    if (!file || !defaults) return;
+    if (!file) return;
+    await loading;
+    if (!defaults) return;
     message = "";
     importErrors = [];
     try {
