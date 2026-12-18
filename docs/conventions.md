@@ -17,6 +17,7 @@ Rules for code, data and docs. The short list for coding agents is in `AGENTS.md
 ## Data model
 
 - Entity ids are lower-case snake_case English, and validators enforce this.
+- The scraper derives ids from the wiki link text: accents are dropped (Döner → `doner`) and `ID_ALIASES` in `src/scraper/normalizer.py` keeps an id stable when the wiki renames a page (plural titles such as Cherries → `cherry`).
 - Models use `extra="forbid"`. Every new data field needs a model change in the same commit.
 - Keep the data model close to 3NF so it can later move to PostgreSQL. Level-gated limits go in `level_limits.json`.
 - Durations are stored in seconds (`*_time_seconds`).

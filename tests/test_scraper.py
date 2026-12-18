@@ -18,6 +18,7 @@ from src.scraper.normalizer import (
     build_level_limits,
     build_mastery_bonuses,
     normalize,
+    to_snake_case,
 )
 from src.scraper.parsers.level_limits import parse_field_grants
 from src.scraper.parsers.locations import parse_locations
@@ -119,6 +120,29 @@ def test_parse_duration_seconds(text: str, expected: int | None) -> None:
 def test_parse_timed_cell_splits_mastery_time() -> None:
     assert parse_timed_cell("30 min ★★★ 25 min") == (1800, 1500)
     assert parse_timed_cell("2 h") == (7200, None)
+
+
+@pytest.mark.parametrize(
+    ("name", "expected"),
+    [
+        ("Bacon and Eggs", "bacon_and_eggs"),
+        ("Hay Day® Shirt (rare)", "hay_day_shirt"),
+        # The wiki spelled these with and without the umlaut
+        ("Döner Kebab Stand", "doner_kebab_stand"),
+        ("Lamb döner wrap", "lamb_doner_wrap"),
+        # Plural page titles introduced on Goods_List in 2026-12 keep the old ids
+        ("Cherries", "cherry"),
+        ("Raspberries", "raspberry"),
+        ("Strawberries", "strawberry"),
+        ("Blackberries", "blackberry"),
+        ("Cacaos", "cacao"),
+        ("Coffee Beans", "coffee_bean"),
+        ("Cherry Juice", "cherry_juice"),
+        ("Caffè Latte", "caffe_latte"),
+    ],
+)
+def test_to_snake_case_keeps_ids_stable(name: str, expected: str) -> None:
+    assert to_snake_case(name) == expected
 
 
 # ---------------------------------------------------------------------------

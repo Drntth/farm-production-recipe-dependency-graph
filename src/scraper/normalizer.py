@@ -3,17 +3,33 @@
 from __future__ import annotations
 
 import re
+import unicodedata
 from typing import Any
+
+# Wiki renames that would otherwise change a stable id. The Goods_List switched
+# some goods to plural page titles in 2026-12; the ids stay singular, as every
+# override, example profile and web icon uses them.
+ID_ALIASES = {
+    "blackberries": "blackberry",
+    "cacaos": "cacao",
+    "cherries": "cherry",
+    "coffee_beans": "coffee_bean",
+    "raspberries": "raspberry",
+    "strawberries": "strawberry",
+}
 
 
 def to_snake_case(name: str) -> str:
-    """Convert a display name to snake_case English id."""
+    """Convert a display name to a stable snake_case English id."""
     cleaned = re.sub(r"[®™©]", "", name)
     cleaned = re.sub(r"\s*\(.*?\)\s*", " ", cleaned)
+    # Accents are dropped (Döner -> doner), not turned into separators
+    cleaned = unicodedata.normalize("NFKD", cleaned)
+    cleaned = "".join(ch for ch in cleaned if not unicodedata.combining(ch))
     cleaned = cleaned.strip().lower()
     cleaned = re.sub(r"[^a-z0-9]+", "_", cleaned)
     cleaned = re.sub(r"_+", "_", cleaned).strip("_")
-    return cleaned
+    return ID_ALIASES.get(cleaned, cleaned)
 
 
 # Optional schema fields copied as-is from raw entries when present.
