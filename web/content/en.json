@@ -23,7 +23,7 @@
     "heroPitch": "Lay out your farm on a map and arrange it your way: let the planner suggest a layout, then make it yours.",
     "ctaEditor": "Open the editor",
     "ctaMaps": "Example maps",
-    "heroAlt": "Drawing of a small farm with a barn, a silo, fields and a tree",
+    "heroAlt": "Screenshot of the map editor: an example farm with named production blocks on the farm area",
     "mapTitle": "A look at a farm",
     "mapText": "The planner's layout for level {n}: production blocks and the roads between them. Every example map shows one level.",
     "mapAlt": "Farm layout for level {n}",

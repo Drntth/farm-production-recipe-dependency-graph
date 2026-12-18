@@ -631,30 +631,21 @@
     transform: translateY(-3px);
     border-color: var(--accent);
   }
-  .hero-art {
-    width: 100%;
-    height: auto;
-    filter: drop-shadow(0 18px 24px color-mix(in srgb, var(--soil) 30%, transparent));
-  }
-  .mini-map {
+  .hero-art img {
     display: block;
     width: 100%;
     height: auto;
-    max-height: 36rem;
-    object-fit: contain;
-    border-radius: 0.75rem;
-    background: #fffaf0;
+    border-radius: 1rem;
+    border: 1px solid var(--line);
+    box-shadow: 0 18px 32px color-mix(in srgb, var(--soil) 25%, transparent);
   }
-  @media (prefers-reduced-motion: no-preference) {
-    .hero-art .sun {
-      animation: sun-pulse 6s ease-in-out infinite;
-      transform-origin: 404px 56px;
-    }
-    @keyframes sun-pulse {
-      50% {
-        transform: scale(1.08);
-      }
-    }
+  /* one screenshot per theme: the other one is not shown (and not in the accessibility tree) */
+  .hero-shot-dark,
+  html.dark .hero-shot-light {
+    display: none;
+  }
+  html.dark .hero-shot-dark {
+    display: block;
   }
   @media (prefers-reduced-motion: reduce) {
     .feature-card,

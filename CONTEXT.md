@@ -122,7 +122,11 @@ _Related_: level default
 **Invalid value**: a field value outside its input rule; shown with a short message at the field and in the form summary, never stored.
 
 **Item drawing**: an own-made SVG picture of a game object (building, shelter, animal, tree, bush, field, barn, silo, good) that looks like the in-game one so the player recognises it; one file per data `id`; never a game screenshot or asset. Where none exists yet, a neutral **placeholder drawing** and the name are shown.
+
 _Not to be confused with_: concept icon
+
+**Farm model**: an own-made isometric 3D drawing of a farm item or fixed farm object on its footprint, built in code; what the farm view draws for every placed copy and fixed object, and the item picture of "My farms". Never game art. An item without one falls back to its item drawing.
+_Related_: item drawing
 
 **Concept icon**: a Lucide icon with a short visible label for an idea of the interface (copies, slots, mastery star, logins, fishing, export), not for a game object; the full name in the accessible name and, on devices with a pointer, a tooltip.
 _Related_: legend (the collapsed list of concept icons and their meaning on a page)

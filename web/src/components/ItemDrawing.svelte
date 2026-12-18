@@ -1,8 +1,10 @@
 <script lang="ts">
-  // Game item drawing (own SVG) at a given size, on light and dark themes alike.
+  // Game item picture at a given size, on light and dark themes alike: the item's own
+  // 3D model (`farm-models/`, the same as on the farm map), else its flat drawing.
   // `name` is the English game item name: the accessible name, unless `decorative`
   // (use it when the name is printed next to the drawing).
   import { drawingFor } from "./item-drawings";
+  import { modelSvg } from "./farm-models/models";
 
   interface Props {
     /** data id, e.g. `chicken_coop`; an unknown id shows the placeholder */
@@ -14,7 +16,7 @@
   }
   let { id, name, size = 48, decorative = false }: Props = $props();
 
-  const drawing = $derived(drawingFor(id));
+  const svg = $derived(modelSvg(id) ?? drawingFor(id).svg);
 </script>
 
 <span
@@ -24,7 +26,7 @@
   style:--tile-pad="{Math.round(size * 0.08)}px"
   role={decorative ? undefined : "img"}
   aria-label={decorative ? undefined : name}
-  aria-hidden={decorative ? "true" : undefined}>{@html drawing.svg}</span
+  aria-hidden={decorative ? "true" : undefined}>{@html svg}</span
 >
 
 <style>

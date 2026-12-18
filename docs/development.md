@@ -70,6 +70,7 @@ npm run format:check                       # Prettier (Astro, Svelte, TS, CSS, J
 npm run build                              # dist/; RECOMMENDATIONS_DIR overrides ../output/recommendations
 npx playwright install chromium            # once
 npm run test:e2e                           # Playwright on the built site, mobile + tablet + desktop
+npm run hero:screenshots                   # regenerate the home hero images (src/assets/hero/, offline)
 npm run test:perf                          # mobile timing, emulated phone (network; test-results/perf.json)
 npm run test:live                          # every Playwright test against GitHub Pages (network; after the deploy)
 npm run dev                                # local server with reload
@@ -92,7 +93,7 @@ Deploy: `.github/workflows/pages.yml` runs after a green CI run of a push to `ma
 | the live site is the new build          | `tests/live.spec.ts` (`npm run test:live`, CI `live-check`): `version.json` holds the expected commit                                                                                                                                                                                               |
 | the pages meet WCAG 2.2 A/AA (axe)      | `web/tests/a11y.spec.ts`: home, the example maps list, a level page (suggestion panel closed and open), the editor, How it works, Usage and My farms in both languages, both themes, phone and desktop; the main controls at least 44 CSS px on the phone; no motion under `prefers-reduced-motion` |
 | the editor core matches the HTML editor | `src/editor/core.test.ts` (Vitest): runs the CORE block of `tools/farm_map_editor.html` on the same inputs, every base map plot included; fails when they differ                                                                                                                                    |
-| the landing page and the editor         | `tests/home.spec.ts`, `tests/editor.spec.ts`: landing sections and links, the editor's plot switches (Tab, Enter / Space, click), hatch and legend, the saved `unlocked` list                                                                                                                       |
+| the landing page and the editor         | `tests/home.spec.ts`, `tests/editor.spec.ts`: landing sections and links, the hero screenshot per theme, the mini map as the script-free `FarmView` preview with a farm model for every placed item and fixed object, the editor's plot switches (Tab, Enter / Space, click), hatch and legend, the saved `unlocked` list                                    |
 | a failed script leaves the page usable  | `web/tests/states.spec.ts`: the level and home pages with an island script aborted (`route.abort`); the level page and its suggestion panel without any script                                                                                                                                      |
 
 Limits: the emulation is Chromium, not every phone browser, and its CPU slowdown hardly reaches the planner's WebAssembly worker, so `perf.json` tracks changes between runs and is not a phone measurement. A real phone is needed only for what these tests do not cover.

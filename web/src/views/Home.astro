@@ -1,13 +1,18 @@
 ---
-// Landing page in one language (v3.0.0): hero with the farm illustration and two calls to
-// action (editor, example maps), a look at an example level (the static layout SVG of the
-// level, not the interactive FarmView: that needs about 25 level-page labels and its JS on
-// the first page), then four feature cards.
+// Landing page in one language: hero with a screenshot of the editor (one per theme, a phone
+// crop below 640 px; made by `npm run hero:screenshots`, never game art) and two calls to
+// action (editor, example maps), a look at an example level (the farm view's still preview,
+// rendered at build time without its script), then four feature cards.
+import { getImage } from "astro:assets";
 import { Icon } from "astro-icon/components";
-import FarmIllustration from "../components/landing/FarmIllustration.astro";
+import FarmView from "../components/FarmView.svelte";
 import FeatureCard from "../components/landing/FeatureCard.astro";
 import Base from "../layouts/Base.astro";
-import { loadIndex, url } from "../data";
+import { loadIndex, loadLevel, loadMap } from "../data";
+import darkDesktop from "../assets/hero/editor-dark-desktop.png";
+import darkMobile from "../assets/hero/editor-dark-mobile.png";
+import lightDesktop from "../assets/hero/editor-light-desktop.png";
+import lightMobile from "../assets/hero/editor-light-mobile.png";
 import { content, fill, localePath, type Lang } from "../i18n";
 
 interface Props {
@@ -19,6 +24,24 @@ const h = c.home;
 const levels = loadIndex().levels.map((row) => row.level);
 // an example level near the middle of the early game, whatever levels are built
 const example = levels.reduce((best, n) => (Math.abs(n - 20) < Math.abs(best - 20) ? n : best), levels[0]);
+const comb = loadLevel(example).combined;
+const t = c.level;
+
+// the hero: webp at two widths each; the CSS shows the one of the current theme (html.dark)
+const webp = async (src: ImageMetadata, widths: number[]) => {
+  const img = await getImage({ src, widths, format: "webp" });
+  return { src: img.src, srcset: img.srcSet.attribute, width: src.width, height: src.height };
+};
+const shots = await Promise.all(
+  [
+    { theme: "light", desktop: lightDesktop, mobile: lightMobile },
+    { theme: "dark", desktop: darkDesktop, mobile: darkMobile },
+  ].map(async (s) => ({
+    theme: s.theme,
+    desktop: await webp(s.desktop, [600, 1200]),
+    mobile: await webp(s.mobile, [480, 956]),
+  })),
+);
 const features = [
   { icon: "lucide:map", title: h.mapFeatureTitle, text: h.mapFeatureText },
   { icon: "lucide:layout-grid", title: h.layoutFeatureTitle, text: h.layoutFeatureText },
@@ -45,7 +68,30 @@ const features = [
         </a>
       </div>
     </div>
-    <FarmIllustration class="hero-art" title={h.heroAlt} />
+    <div class="hero-art">
+      {shots.map((s) => (
+        <picture class={`hero-shot hero-shot-${s.theme}`}>
+          <source
+            media="(max-width: 639px)"
+            srcset={s.mobile.srcset}
+            sizes="100vw"
+            width={s.mobile.width}
+            height={s.mobile.height}
+          />
+          <img
+            src={s.desktop.src}
+            srcset={s.desktop.srcset}
+            sizes="(min-width: 1024px) 600px, 100vw"
+            width={s.desktop.width}
+            height={s.desktop.height}
+            alt={h.heroAlt}
+            decoding="async"
+            loading={s.theme === "light" ? "eager" : "lazy"}
+            fetchpriority={s.theme === "light" ? "high" : "auto"}
+          />
+        </picture>
+      ))}
+    </div>
   </section>
 
   <section class="card reveal mt-14 p-4 sm:p-6" aria-labelledby="mini-map" data-testid="mini-map">
@@ -53,13 +99,33 @@ const features = [
       {h.mapTitle}
     </h2>
     <p class="mb-4">{fill(h.mapText, { n: example })}</p>
-    <img
-      src={url(`layouts/${example}.svg`)}
-      alt={fill(h.mapAlt, { n: example })}
-      class="mini-map"
-      width="800"
-      height="600"
-      loading="lazy"
+    <FarmView
+      preview
+      map={loadMap()}
+      layout={comb.layout.blocks}
+      blocks={comb.blocks}
+      flows={comb.flow_links}
+      locale={lang === "hu" ? "hu-HU" : "en-GB"}
+      labels={{
+        map: fill(h.mapAlt, { n: example }),
+        hint: t.mapHint,
+        zoomIn: t.zoomIn,
+        zoomOut: t.zoomOut,
+        reset: t.resetView,
+        reserved: t.reserved,
+        blocks: t.blocks,
+        blockFields: t.blockFields,
+        notPlacedTag: t.notPlacedTag,
+        details: t.details,
+        close: t.closeDetails,
+        busy: t.busy,
+        perHour: t.perHour,
+        reservedCopies: t.reservedCopies,
+        fieldsReserved: t.fieldsReserved,
+        flowsIn: t.flowsIn,
+        flowsOut: t.flowsOut,
+        notPlacedDetail: t.notPlacedDetail,
+      }}
     />
     <a
       href={localePath(lang, `levels/${example}/`)}

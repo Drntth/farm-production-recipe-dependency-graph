@@ -7,8 +7,15 @@
   // Rendered on the server too, so without JavaScript the map and the cards
   // still show (only the controls are hidden). Tile (x, y) maps to the screen like
   // the game and `src/layout/render_svg.py`: x runs ↘, y runs ↙; a tile is 2 × 1 units.
+  // `preview` (the home page): only the map at its initial view, a still image without
+  // controls, hint or block cards, meant to be rendered on the server without hydration.
+  // Every placed item and fixed farm object stands as the site's own small 3D model
+  // (`farm-models/`, no game art) on its block-coloured tile, drawn back to front in one
+  // layer above all blocks; block names sit on a tag in the block colour.
   import { untrack } from "svelte";
-  import type { Block, FlowLink, LayoutBlock, LayoutDesign, MapView } from "../data";
+  import type { Block, FlowLink, LayoutBlock, LayoutDesign, LayoutItem, MapView } from "../data";
+  import { drawingFor } from "./item-drawings";
+  import { modelFor } from "./farm-models/models";
   import { plotAt, plotShape, unitsToTile, type PlotView } from "../editor/core";
 
   interface Labels {
@@ -64,6 +71,8 @@
     plots?: PlotView[];
     /** set: a click on a plot (not on a block) or Enter / Space on a focused plot calls it */
     onPlotToggle?: (id: string) => void;
+    /** only the map, still (no pan, zoom, focus or block cards): the home page */
+    preview?: boolean;
   }
   let {
     map,
@@ -77,6 +86,7 @@
     weightedFlowDistance = null,
     plots = [],
     onPlotToggle,
+    preview = false,
   }: Props = $props();
   const uid = $props.id();
 
@@ -110,6 +120,7 @@
   const PAD = 2; // tiles around the initial view
   const MIN_W = 8; // narrowest view in units (about four tiles)
   const ZOOM_STEP = 1.4;
+  const PREVIEW_LABELS = 64; // preview label size: the view width / this
 
   const fill = (text: string, values: Record<string, string | number>) =>
     text.replace(/\{(\w+)\}/g, (m, k: string) => (k in values ? String(values[k]) : m));
@@ -126,6 +137,23 @@
   const pt = (x: number, y: number) => `${x - y},${(x + y) / 2}`;
   const diamond = ([x, y, w, h]: Rect) => `${pt(x, y)} ${pt(x + w, y)} ${pt(x + w, y + h)} ${pt(x, y + h)}`;
   const rectOf = (r: { x: number; y: number; width: number; height: number }): Rect => [r.x, r.y, r.width, r.height];
+
+  // a placed copy (not only reserved) gets a model, or the flat drawing if it has none
+  const shown3d = (item: LayoutItem) => !item.reserved;
+  const modelKey = (id: string, w: number, d: number) => `${id}-${w}x${d}`;
+  // the flat drawing of an item without a model: a square in the middle of its tile
+  const iconAt = (item: LayoutItem) => {
+    const s = 0.8 * Math.min(item.width, item.height);
+    const cx = item.x + item.width / 2;
+    const cy = item.y + item.height / 2;
+    return { x: cx - cy - s / 2, y: (cx + cy) / 2 - s / 2, s };
+  };
+  // a block name tag: the width estimated from the text length (no measuring on the server)
+  const tagOf = (name: string, size: number) => {
+    const w = name.length * size * 0.58 + size * 1.1;
+    const h = size * 1.6;
+    return { w, h, r: h / 2 };
+  };
 
   /** Screen box (units) of a tile rect. */
   function bounds([x, y, w, h]: Rect): View {
@@ -198,7 +226,7 @@
   }
 
   $effect(() => {
-    if (!box) return;
+    if (!box || preview) return;
     const el = box;
     // untracked: the effect only sets up the listeners once per mount
     const measure = () =>
@@ -324,11 +352,49 @@
   }
 
   const shown = $derived(ready ? view : home);
-  // block names keep about 12 px on screen at any zoom (before mount: a fixed size)
-  const labelSize = $derived(ready && boxWidth ? (12 * shown.w) / boxWidth : 1.2);
+  // block names keep about 12 px on screen at any zoom (before mount: a fixed size;
+  // the preview never mounts: a share of its width, about 15 px in a 940 px wide box)
+  const labelSize = $derived(ready && boxWidth ? (12 * shown.w) / boxWidth : preview ? home.w / PREVIEW_LABELS : 1.2);
   const viewBox = $derived([shown.x, shown.y, shown.w, shown.h].map((n) => +n.toFixed(3)).join(" "));
   const colour = $derived(new Map(layout.map((b, i) => [b.id, PALETTE[i % PALETTE.length]])));
   const placed = $derived(layout.filter((b) => b.frame !== null));
+  // one model per location and footprint, used by every copy (model coordinates: 32 px a tile)
+  type Sprite = { key: string; id: string; x: number; y: number; w: number; h: number; block: string | null };
+  const sprites = $derived.by(() => {
+    const out: Sprite[] = map.fixed.map((f) => ({
+      key: modelKey(f.id, f.width, f.height),
+      id: f.id,
+      x: f.x,
+      y: f.y,
+      w: f.width,
+      h: f.height,
+      block: null,
+    }));
+    for (const b of placed)
+      for (const i of b.items.filter(shown3d))
+        out.push({
+          key: modelKey(i.location_id, i.width, i.height),
+          id: i.location_id,
+          x: i.x,
+          y: i.y,
+          w: i.width,
+          h: i.height,
+          block: b.id,
+        });
+    // back to front: a nearer centre (larger x + y) covers what stands behind it
+    return out.sort((a, b) => a.x + a.w / 2 + a.y + a.h / 2 - (b.x + b.w / 2 + b.y + b.h / 2) || a.x - b.x);
+  });
+  const models = $derived.by(() => {
+    const out = new Map<string, string>();
+    for (const s of sprites) {
+      if (out.has(s.key)) continue;
+      const m = modelFor(s.id, s.w, s.h);
+      if (m) out.set(s.key, m.svg);
+    }
+    return out;
+  });
+  // items without a model keep the site's flat drawing on their tile
+  const drawn = $derived([...new Set(sprites.filter((s) => s.block !== null && !models.has(s.key)).map((s) => s.id))]);
   const names = $derived({
     field: "Field",
     ...Object.fromEntries(blocks.flatMap((b) => b.locations).map((l) => [l.id, l.name])),
@@ -355,16 +421,17 @@
     <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
     <div
       bind:this={box}
-      class="farm-box overflow-hidden rounded-xl border border-line"
-      role="group"
-      tabindex="0"
-      aria-label={labels.map}
-      aria-describedby="farm-view-hint"
-      onpointerdown={down}
-      onpointermove={move}
-      onpointerup={up}
-      onpointercancel={up}
-      onkeydown={key}
+      class="overflow-hidden rounded-xl border border-line {preview ? 'farm-preview' : 'farm-box'}"
+      style:aspect-ratio={preview ? `${+home.w.toFixed(3)} / ${+home.h.toFixed(3)}` : undefined}
+      role={preview ? undefined : "group"}
+      tabindex={preview ? undefined : 0}
+      aria-label={preview ? undefined : labels.map}
+      aria-describedby={preview ? undefined : "farm-view-hint"}
+      onpointerdown={preview ? undefined : down}
+      onpointermove={preview ? undefined : move}
+      onpointerup={preview ? undefined : up}
+      onpointercancel={preview ? undefined : up}
+      onkeydown={preview ? undefined : key}
     >
       <svg
         {viewBox}
@@ -374,6 +441,11 @@
         data-testid="farm-view"
         font-family="inherit"
       >
+        <defs>
+          {#each drawn as id (id)}
+            <symbol id="{uid}-d-{id}" viewBox="0 0 24 24">{@html drawingFor(id).svg}</symbol>
+          {/each}
+        </defs>
         <polygon class="fv-outside" points={diamond([0, 0, map.width, map.height])} />
         {#each map.usable as r, i (i)}
           <polygon class="fv-usable" points={diamond(r)} />
@@ -475,21 +547,61 @@
                   >{names[item.location_id] ?? item.location_id}{item.reserved ? ` (${labels.reserved})` : ""}</title
                 >
               </polygon>
+              {#if shown3d(item) && !models.has(modelKey(item.location_id, item.width, item.height))}
+                {@const icon = iconAt(item)}
+                <use
+                  class="fv-icon"
+                  href="#{uid}-d-{item.location_id}"
+                  x={icon.x}
+                  y={icon.y}
+                  width={icon.s}
+                  height={icon.s}
+                />
+              {/if}
             {/each}
           </g>
         {/each}
+        <!-- the models: one layer, back to front, so a model covers the ones behind it across blocks;
+             the defs sit inside the layer, so its styles reach the shapes every <use> copies -->
+        <g class="fv-models" aria-hidden="true">
+          <defs>
+            {#each [...models] as [key, svg] (key)}
+              <g id="{uid}-m-{key}">{@html svg}</g>
+            {/each}
+          </defs>
+          {#each sprites as m, i (i)}
+            {#if models.has(m.key)}
+              <use
+                class="fv-model"
+                class:fv-dim={m.block !== null && dim(m.block)}
+                data-model={m.id}
+                href="#{uid}-m-{m.key}"
+                transform="translate({m.x - m.y},{(m.x + m.y) / 2}) scale(0.03125)"
+              />
+            {/if}
+          {/each}
+        </g>
         {#each placed as b (b.id)}
           {@const at = labelAt(b.frame!)}
-          <text
-            class="fv-label"
-            class:fv-dim={dim(b.id)}
-            font-size={labelSize.toFixed(3)}
-            stroke-width={(labelSize / 4).toFixed(3)}
-            x={at.x}
-            y={at.y}
-            text-anchor="middle"
-            dominant-baseline="middle">{b.name}</text
-          >
+          {@const tag = tagOf(b.name, labelSize)}
+          <g class="fv-tag" class:fv-dim={dim(b.id)} style:--block={colour.get(b.id)}>
+            <rect
+              class="fv-tag-box"
+              x={at.x - tag.w / 2}
+              y={at.y - tag.h / 2}
+              width={tag.w}
+              height={tag.h}
+              rx={tag.r}
+            />
+            <text
+              class="fv-label"
+              font-size={labelSize.toFixed(3)}
+              x={at.x}
+              y={at.y}
+              text-anchor="middle"
+              dominant-baseline="central">{b.name}</text
+            >
+          </g>
         {/each}
       </svg>
     </div>
@@ -519,7 +631,18 @@
       </div>
     {/if}
   </div>
-  <p id="farm-view-hint" class="muted mt-2 text-sm">{labels.hint}</p>
+  {#if preview}
+    <!-- below 1024 px the block names would be too small on the map: this list names them instead -->
+    <ul class="fv-preview-legend mt-3 flex-wrap gap-x-4 gap-y-1 text-sm" data-testid="preview-legend">
+      {#each placed as b (b.id)}
+        <li class="flex items-center gap-2" style:--block={colour.get(b.id)}>
+          <span class="fv-swatch" aria-hidden="true"></span>{b.name}
+        </li>
+      {/each}
+    </ul>
+  {:else}
+    <p id="farm-view-hint" class="muted mt-2 text-sm">{labels.hint}</p>
+  {/if}
 
   {#if plotShapes.length > 0}
     <ul class="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm" data-testid="plot-legend">
@@ -624,56 +747,58 @@
     </section>
   {/if}
 
-  <ul class="mt-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-3" aria-label={labels.blocks} data-testid="blocks">
-    {#each blocks as b (b.id)}
-      <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions -->
-      <li
-        class="tile fv-card"
-        class:fv-hot={hot === b.id}
-        class:fv-selected={selected === b.id}
-        class:fv-dim={dim(b.id)}
-        style:--block={colour.get(b.id) ?? "var(--muted)"}
-        data-card={b.id}
-        onpointerenter={() => (hot = b.id)}
-        onpointerleave={() => (hot = null)}
-        onclick={(e) => {
-          if (ready && !(e.target as Element).closest("button")) select(b.id);
-        }}
-      >
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <h3 class="text-lg">
-            <button
-              type="button"
-              class="fv-card-btn"
-              aria-pressed={selected === b.id}
-              disabled={!ready}
-              onclick={() => select(b.id)}
-              onfocus={() => (hot = b.id)}
-              onblur={() => (hot = null)}
-            >
-              <span class="fv-swatch" aria-hidden="true"></span>{b.name}
-            </button>
-          </h3>
-          {#if !b.placed}<span class="badge badge-warn">{labels.notPlacedTag}</span>{/if}
-        </div>
-        {#if anchorOf.has(b.id)}
-          <p class="muted text-sm" data-testid="block-anchor">{label(anchorOf.get(b.id) ?? "")}</p>
-        {/if}
-        <ul class="item-list mt-2">
-          {#each b.locations as l (l.id)}
-            <li class="item">{l.name} <b>×{l.copies}</b></li>
-          {/each}
-        </ul>
-        {#if b.fields && b.fields.count > 0}
-          <p class="muted mt-2 text-sm">
-            {fill(labels.blockFields, { n: b.fields.count })}{#if b.fields.crops.length > 0}: {b.fields.crops
-                .map(label)
-                .join(", ")}{/if}
-          </p>
-        {/if}
-      </li>
-    {/each}
-  </ul>
+  {#if !preview}
+    <ul class="mt-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-3" aria-label={labels.blocks} data-testid="blocks">
+      {#each blocks as b (b.id)}
+        <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions -->
+        <li
+          class="tile fv-card"
+          class:fv-hot={hot === b.id}
+          class:fv-selected={selected === b.id}
+          class:fv-dim={dim(b.id)}
+          style:--block={colour.get(b.id) ?? "var(--muted)"}
+          data-card={b.id}
+          onpointerenter={() => (hot = b.id)}
+          onpointerleave={() => (hot = null)}
+          onclick={(e) => {
+            if (ready && !(e.target as Element).closest("button")) select(b.id);
+          }}
+        >
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h3 class="text-lg">
+              <button
+                type="button"
+                class="fv-card-btn"
+                aria-pressed={selected === b.id}
+                disabled={!ready}
+                onclick={() => select(b.id)}
+                onfocus={() => (hot = b.id)}
+                onblur={() => (hot = null)}
+              >
+                <span class="fv-swatch" aria-hidden="true"></span>{b.name}
+              </button>
+            </h3>
+            {#if !b.placed}<span class="badge badge-warn">{labels.notPlacedTag}</span>{/if}
+          </div>
+          {#if anchorOf.has(b.id)}
+            <p class="muted text-sm" data-testid="block-anchor">{label(anchorOf.get(b.id) ?? "")}</p>
+          {/if}
+          <ul class="item-list mt-2">
+            {#each b.locations as l (l.id)}
+              <li class="item">{l.name} <b>×{l.copies}</b></li>
+            {/each}
+          </ul>
+          {#if b.fields && b.fields.count > 0}
+            <p class="muted mt-2 text-sm">
+              {fill(labels.blockFields, { n: b.fields.count })}{#if b.fields.crops.length > 0}: {b.fields.crops
+                  .map(label)
+                  .join(", ")}{/if}
+            </p>
+          {/if}
+        </li>
+      {/each}
+    </ul>
+  {/if}
 </div>
 
 <style>
@@ -692,6 +817,22 @@
     outline: 2px solid var(--accent);
     outline-offset: 2px;
   }
+  .farm-preview {
+    width: 100%;
+    max-height: 36rem;
+    background: var(--surface);
+  }
+  .fv-preview-legend {
+    display: none;
+  }
+  @media (max-width: 1023px) {
+    .farm-preview .fv-tag {
+      display: none;
+    }
+    .fv-preview-legend {
+      display: flex;
+    }
+  }
   @media (min-width: 640px) {
     .farm-box {
       aspect-ratio: 16 / 10;
@@ -703,7 +844,7 @@
   }
   .fv-outside {
     fill: var(--line);
-    opacity: 0.35;
+    opacity: 0.2;
   }
   .fv-usable {
     fill: color-mix(in srgb, var(--grass) 55%, var(--surface));
@@ -712,11 +853,11 @@
     stroke: var(--muted);
     stroke-width: 1px;
   }
+  /* fixed farm objects stay in the background, so the blocks stand out */
   .fv-fixed {
     fill: var(--muted);
-    opacity: 0.45;
-    stroke: var(--muted);
-    stroke-width: 1px;
+    opacity: 0.22;
+    stroke: none;
   }
   .fv-frame {
     fill: var(--block);
@@ -733,6 +874,18 @@
   }
   .fv-item.fv-field {
     fill-opacity: 0.45;
+  }
+  .fv-icon,
+  .fv-models {
+    pointer-events: none;
+  }
+  /* model strokes are drawn at model scale: they shrink and grow with the zoom */
+  .fv-models :global(polygon),
+  .fv-models :global(line) {
+    vector-effect: none;
+  }
+  .fv-model {
+    transition: opacity 0.2s;
   }
   .fv-item.fv-reserved {
     fill-opacity: 0.15;
@@ -791,6 +944,7 @@
   }
   @media (prefers-reduced-motion: reduce) {
     .fv-block,
+    .fv-model,
     .fv-card {
       transition: none;
     }
@@ -802,7 +956,7 @@
     stroke: none;
   }
   .fv-plot.fv-locked .fv-plot-fill {
-    opacity: 0.55;
+    opacity: 0.35;
   }
   svg :global(line.fv-hatch) {
     vector-effect: none;
@@ -849,11 +1003,18 @@
     border-radius: 3px;
     flex-shrink: 0;
   }
+  .fv-tag {
+    pointer-events: none;
+  }
+  .fv-tag-box {
+    fill: var(--surface);
+    fill-opacity: 0.92;
+    stroke: var(--block);
+    stroke-width: 1.5px;
+    vector-effect: non-scaling-stroke;
+  }
   .fv-label {
     font-weight: 700;
     fill: var(--fg);
-    stroke: var(--surface);
-    paint-order: stroke;
-    pointer-events: none;
   }
 </style>

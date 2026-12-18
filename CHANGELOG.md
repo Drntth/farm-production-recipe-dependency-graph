@@ -4,6 +4,10 @@ One entry per version. The version is kept in `pyproject.toml`; the details of e
 
 ## [Unreleased]
 
+- Web: the home hero is a screenshot of the site's own editor (light and dark theme, phone crop) instead of a drawing; `npm run hero:screenshots` regenerates it offline.
+- Web: the farm view (home, editor, example maps) draws every placed item and fixed farm object as the site's own small 3D model (`web/src/components/farm-models/`: buildings that show what they make, animals in pens with shelters, trees and bushes with their fruit, generic fixed objects; no game art), back to front in one layer; block names sit on coloured tags. "My farms" shows the same model as the item picture.
+- Web: the home mini map is the farm view's still preview (only the unlocked area, readable block names, a colour legend on narrow screens, no script) instead of the raw isometric `layouts/N.svg`.
+
 ## [3.0.1] - 2026-12-18
 
 - Data: wiki data refreshed for game version 1.74 (`known_game_version` 1.74); no number changed; display names follow the wiki (capitals, Döner, plural goods titles).
