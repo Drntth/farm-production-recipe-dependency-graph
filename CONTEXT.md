@@ -79,7 +79,18 @@ _Not to be confused with_: recommendation (one count the plan proposes)
 
 **Example map**: a level page of the site (v3.0): the farm view of a level recommendation with the collapsed suggestion panel; no own data.
 
-**Editor**: the web page `/editor/` (v3.0) where the player picks a farm profile, sees the farm view and unlocks plots by click; automatic layout (v3.1) and manual arrangement (v3.2) build on it.
+**Editor**: the web page `/editor/` (v3.0) where the player picks a farm profile, sees the farm view and unlocks plots by click; the farm setup and automatic layout (v3.1), the build guide (v3.2) and manual arrangement (v3.3) build on it.
+
+**Farm setup** (v3.1, planned): the step-by-step questionnaire on the web (level → plots by click → building copies → decor amount) that builds a farm profile without any screenshot.
+_Not to be confused with_: the `wizard` CLI command (asks the player profile in the terminal)
+
+**Decor amount** (v3.1, planned): the one layout choice the player makes: few, medium or many free tiles for decorations; strategy, item gap and reserve stay in a collapsed advanced part.
+_Related_: design settings
+
+**Build guide** (v3.2, planned): the view that shows one block at a time with its tile distance from a fixed building, to rebuild a layout in the game.
+_Related_: farm view
+
+**Layout update mode** (v3.3, planned): what a new layout does after a level-up or a new plot: `keep` (placed blocks stay, only new ones are added) or `rebuild` (a fresh layout).
 
 **Plot**: one farm expansion, numbered like the wiki, unlocked or not; the starting land is section `base`.
 
